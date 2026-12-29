@@ -494,7 +494,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ loans, onZoomL
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
       {/* Left: Donut Chart */}
-      <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-6 flex flex-col justify-between gap-5">
+      <div className="lg:col-span-6 surface-card p-6 flex flex-col justify-between gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-bold text-slate-900">Distribución financiera</h3>
@@ -551,7 +551,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ loans, onZoomL
       </div>
 
       {/* Right: Stacked Horizontal Bars per Loan */}
-      <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-6 space-y-4">
+      <div className="lg:col-span-6 surface-card p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-bold text-slate-900">Avance por crédito</h3>

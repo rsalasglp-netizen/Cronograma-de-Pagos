@@ -78,7 +78,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ loans, onViewReceipt }
         </div>
       </div>
 
-      <section className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+      <section className="surface-card overflow-hidden">
         {filtered.length === 0 ? (
           <div className="text-center py-16 px-4 space-y-2">
             <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">

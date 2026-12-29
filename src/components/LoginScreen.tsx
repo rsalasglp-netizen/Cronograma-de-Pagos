@@ -156,17 +156,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] flex items-center justify-center p-4 sm:p-6 font-sans">
-      <div className="w-full max-w-5xl bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.07)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_rgba(37,99,235,0.08),_transparent_55%)] bg-[#f4f6fb] flex items-center justify-center p-4 sm:p-6 font-sans">
+      <div className="w-full max-w-5xl bg-white rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.12)] ring-1 ring-slate-900/[0.06] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left Brand / Welcome Panel (Desktop) */}
         <div className="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 text-white p-10 flex-col justify-between">
           <div className="space-y-8">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30">
                 <span className="material-symbols-outlined text-[22px]">account_balance_wallet</span>
               </div>
               <span className="text-lg font-bold tracking-tight text-white">
-                Cronograma de Pagos
+                Cronograma
               </span>
             </div>
 

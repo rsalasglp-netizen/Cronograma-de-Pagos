@@ -330,22 +330,19 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#f5f7fb] text-slate-900 flex font-sans">
       {/* Desktop Left Sidebar Navigation */}
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r border-slate-200/80 sticky top-0 h-screen">
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r border-slate-200/70 sticky top-0 h-screen">
         {/* Brand Wordmark */}
-        <div className="h-16 px-5 flex items-center gap-3 border-b border-slate-100 shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
+        <div className="h-16 px-5 flex items-center gap-3 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-blue-600/25 shrink-0">
             <span className="material-symbols-outlined text-[20px]">account_balance_wallet</span>
           </div>
           <span className="text-sm font-bold text-slate-900 tracking-tight whitespace-nowrap truncate">
-            Cronograma de Pagos
+            Cronograma
           </span>
         </div>
 
         {/* Navigation Links */}
-        <nav aria-label="Navegación principal" className="p-3 space-y-1 flex-1 overflow-y-auto">
-          <p className="px-3 pt-2 pb-1.5 text-[11px] font-semibold text-slate-400">
-            Espacio de trabajo
-          </p>
+        <nav aria-label="Navegación principal" className="px-3 py-2 space-y-1 flex-1 overflow-y-auto">
           {NAV_ITEMS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -353,15 +350,15 @@ export default function App() {
                 key={tab.id}
                 type="button"
                 onClick={() => handleChangeTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
+                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
                 }`}
               >
                 <span
                   className={`material-symbols-outlined text-[20px] ${
-                    isActive ? 'text-blue-600' : 'text-slate-400'
+                    isActive ? 'text-white' : 'text-slate-400'
                   }`}
                   style={{
                     fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0",
@@ -376,9 +373,9 @@ export default function App() {
 
           {/* Quick Loans Switcher in Sidebar */}
           {loans.length > 0 && (
-            <div className="pt-6">
-              <p className="px-3 pb-2 text-[11px] font-semibold text-slate-400">
-                Créditos activos ({loans.length})
+            <div className="pt-7">
+              <p className="px-3.5 pb-2 text-[11px] font-semibold text-slate-400">
+                Mis créditos ({loans.length})
               </p>
               <div className="space-y-1">
                 {loans.slice(0, 6).map((loan) => {
@@ -392,7 +389,7 @@ export default function App() {
                         setSelectedLoanId(loan.id);
                         setActiveTab('payments');
                       }}
-                      className={`w-full text-left px-3 py-2 rounded-xl transition-colors cursor-pointer ${
+                      className={`w-full text-left px-3.5 py-2.5 rounded-xl transition-colors cursor-pointer ${
                         isCurrent && activeTab === 'payments'
                           ? 'bg-slate-100 text-slate-900'
                           : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -407,7 +404,7 @@ export default function App() {
                         )}
                       </div>
                       <p className="text-[11px] text-slate-400 truncate mt-0.5 tabular-nums">
-                        {loan.codeNumber} · {loan.currency} {loan.remainingAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {loan.currency} {loan.remainingAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                     </button>
                   );
@@ -422,7 +419,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setIsProfileModalOpen(true)}
-            className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer text-left"
+            className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-100/70 transition-colors cursor-pointer text-left"
           >
             <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
               {userInitials}
@@ -447,6 +444,7 @@ export default function App() {
           title={TAB_TITLES[activeTab]}
           loans={loans}
           selectedLoanId={selectedLoanId}
+          showLoanSelector={activeTab === 'payments'}
           userInitials={userInitials}
           userName={session.name}
           userRole={session.role}

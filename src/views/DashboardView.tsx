@@ -195,9 +195,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Global Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-          <p className="text-xs font-medium text-slate-500">Capital pendiente</p>
-          <p className="text-2xl font-bold text-slate-900 mt-2 font-mono tabular-nums tracking-tight">
+        <div className="surface-card p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-slate-500">Capital pendiente</p>
+            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <span className="material-symbols-outlined text-[18px]">account_balance</span>
+            </div>
+          </div>
+          <p className="text-2xl font-bold text-slate-900 mt-3 font-mono tabular-nums tracking-tight">
             {formatMoney(totalDebt, 'S/')}
           </p>
           <p className="text-xs text-slate-400 mt-1.5 tabular-nums">
@@ -205,10 +210,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-          <p className="text-xs font-medium text-slate-500">Mora y vencimientos</p>
+        <div className="surface-card p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-slate-500">Estado de pagos</p>
+            <div
+              className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                overdueCuotasCount > 0
+                  ? 'bg-rose-50 text-rose-600'
+                  : 'bg-emerald-50 text-emerald-600'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                {overdueCuotasCount > 0 ? 'warning' : 'verified'}
+              </span>
+            </div>
+          </div>
           <p
-            className={`text-2xl font-bold mt-2 tracking-tight ${
+            className={`text-2xl font-bold mt-3 tracking-tight ${
               overdueCuotasCount > 0 ? 'text-rose-600' : 'text-emerald-700'
             }`}
           >
@@ -221,9 +239,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-          <p className="text-xs font-medium text-slate-500">Interés proyectado</p>
-          <p className="text-2xl font-bold text-emerald-700 mt-2 font-mono tabular-nums tracking-tight">
+        <div className="surface-card p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-slate-500">Interés proyectado</p>
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <span className="material-symbols-outlined text-[18px]">trending_up</span>
+            </div>
+          </div>
+          <p className="text-2xl font-bold text-emerald-700 mt-3 font-mono tabular-nums tracking-tight">
             {formatMoney(totalProjectedInterest, 'S/')}
           </p>
           <p className="text-xs text-slate-400 mt-1.5">
@@ -231,9 +254,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-          <p className="text-xs font-medium text-slate-500">Faltantes al cierre</p>
-          <p className="text-2xl font-bold text-amber-700 mt-2 font-mono tabular-nums tracking-tight">
+        <div className="surface-card p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-slate-500">Faltantes al cierre</p>
+            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <span className="material-symbols-outlined text-[18px]">schedule</span>
+            </div>
+          </div>
+          <p className="text-2xl font-bold text-amber-700 mt-3 font-mono tabular-nums tracking-tight">
             {formatMoney(totalShortfallAtEnd, 'S/')}
           </p>
           <p className="text-xs text-slate-400 mt-1.5">
@@ -247,7 +275,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Admin Command Center */}
       {isAdmin ? (
-        <section className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+        <section className="surface-card overflow-hidden">
           {/* Sub-navigation Tabs */}
           <div className="flex overflow-x-auto border-b border-slate-200/80 px-4 pt-3 gap-1 no-scrollbar bg-slate-50/50">
             {(

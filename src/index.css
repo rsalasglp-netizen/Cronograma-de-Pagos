@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@layer utilities {
+  .text-outline {
+    -webkit-text-stroke: 1.5px #0f172a;
+    color: transparent;
+  }
+}
+
+body {
+  background-color: #FAFAFA;
+  color: #0f172a;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}

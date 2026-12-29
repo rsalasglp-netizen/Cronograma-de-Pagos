@@ -35,105 +35,122 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ loan, cuota, onClose
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border-2 border-slate-900 max-w-md w-full p-6 relative overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 relative overflow-hidden">
         {/* Header bar */}
-        <div className="flex justify-between items-center border-b-2 border-slate-900 pb-3 mb-4">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-emerald-600 text-[24px]">
-              verified
-            </span>
-            <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">Comprobante de Pago</h3>
+        <div className="flex justify-between items-center pb-4 mb-4 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <span className="material-symbols-outlined text-[20px]">verified</span>
+            </div>
+            <h3 className="text-base font-bold text-slate-900">Comprobante de pago</h3>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-900 border-2 border-slate-900 p-1 hover:bg-slate-900 hover:text-white transition-all cursor-pointer font-bold"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px] block">close</span>
+            <span className="material-symbols-outlined text-[20px] block">close</span>
           </button>
         </div>
 
-        {/* Receipt content printable */}
-        <div className="bg-slate-50 border-2 border-slate-900 p-4 space-y-3 font-sans">
-          <div className="text-center border-b-2 border-dashed border-slate-900 pb-3">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-900">
-              FINANCIERA LOAN MANAGER
+        {/* Receipt content */}
+        <div className="rounded-xl bg-slate-50/80 border border-slate-200/80 p-5 space-y-4">
+          <div className="text-center border-b border-dashed border-slate-300 pb-4">
+            <p className="text-xs font-bold text-slate-900">Cronograma de Pagos</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Comprobante digital · Sistema de pagos
             </p>
-            <p className="text-[9px] text-slate-500 font-bold uppercase mt-0.5">RUC: 20549201923 • Sistema de Pagos</p>
-            <p className="text-xs font-mono font-black text-slate-900 mt-1">
+            <p className="text-xs font-mono font-bold text-blue-600 mt-1.5">
               {cuota.receiptNumber || 'REC-2024-8841'}
             </p>
           </div>
 
-          <div className="space-y-1.5 text-xs">
-            <div className="flex justify-between text-slate-600">
-              <span className="font-bold uppercase text-[10px] tracking-wider text-slate-400">Préstamo:</span>
-              <span className="font-black text-slate-900">{loan.title} ({loan.codeNumber})</span>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Préstamo</span>
+              <span className="font-semibold text-slate-900 text-right">
+                {loan.title} ({loan.codeNumber})
+              </span>
             </div>
-            <div className="flex justify-between text-slate-600">
-              <span className="font-bold uppercase text-[10px] tracking-wider text-slate-400">Cuota Abonada:</span>
-              <span className="font-black text-slate-900">#{cuota.number} de {cuota.totalCuotas}</span>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Cuota abonada</span>
+              <span className="font-semibold text-slate-900 tabular-nums">
+                #{cuota.number} de {cuota.totalCuotas}
+              </span>
             </div>
-            <div className="flex justify-between text-slate-600">
-              <span className="font-bold uppercase text-[10px] tracking-wider text-slate-400">Fecha Vencimiento:</span>
-              <span className="font-bold text-slate-900">{cuota.dueDate}</span>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Fecha vencimiento</span>
+              <span className="font-medium text-slate-800">{cuota.dueDate}</span>
             </div>
-            <div className="flex justify-between text-slate-600">
-              <span className="font-bold uppercase text-[10px] tracking-wider text-slate-400">Fecha Pago Real:</span>
-              <span className="font-black text-emerald-700">{cuota.paidDate || '15 Mar, 2024'}</span>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Fecha de pago</span>
+              <span className="font-semibold text-emerald-700">
+                {cuota.paidDate || '15 Mar, 2024'}
+              </span>
             </div>
-            <div className="flex justify-between text-slate-600">
-              <span className="font-bold uppercase text-[10px] tracking-wider text-slate-400">Método de Pago:</span>
-              <span className="font-bold text-slate-900">{cuota.paymentMethod || 'Transferencia BCP'}</span>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Método</span>
+              <span className="font-medium text-slate-800">
+                {cuota.paymentMethod || 'Transferencia BCP'}
+              </span>
             </div>
-            <div className="flex justify-between text-slate-600">
-              <span className="font-bold uppercase text-[10px] tracking-wider text-slate-400">N° Transacción:</span>
-              <span className="font-mono font-bold text-slate-900">{cuota.transactionId || 'TXN-9982301'}</span>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">N° transacción</span>
+              <span className="font-mono font-medium text-slate-800">
+                {cuota.transactionId || 'TXN-9982301'}
+              </span>
             </div>
           </div>
 
           {/* Breakdown */}
-          <div className="border-t-2 border-b-2 border-slate-900 py-2.5 my-2 space-y-1 text-xs">
-            <div className="flex justify-between text-slate-500">
-              <span className="font-bold uppercase text-[10px] tracking-wider">Amortización Capital:</span>
-              <span className="font-bold text-slate-900">{formattedCapital}</span>
+          <div className="border-y border-slate-200 py-3 space-y-1.5 text-xs">
+            <div className="flex justify-between text-slate-600">
+              <span>Amortización capital</span>
+              <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                {formattedCapital}
+              </span>
             </div>
-            <div className="flex justify-between text-slate-500">
-              <span className="font-bold uppercase text-[10px] tracking-wider">Intereses Compensatorios:</span>
-              <span className="font-bold text-slate-900">{formattedInterest}</span>
+            <div className="flex justify-between text-slate-600">
+              <span>Intereses compensatorios</span>
+              <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                {formattedInterest}
+              </span>
             </div>
-            <div className="flex justify-between text-slate-500">
-              <span className="font-bold uppercase text-[10px] tracking-wider">Seguro Desgravamen:</span>
-              <span className="font-bold text-slate-900">{formattedInsurance}</span>
+            <div className="flex justify-between text-slate-600">
+              <span>Seguro desgravamen</span>
+              <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                {formattedInsurance}
+              </span>
             </div>
           </div>
 
           {/* Total */}
-          <div className="flex justify-between items-center text-sm font-black text-slate-900 pt-1 uppercase tracking-tight">
-            <span>TOTAL PAGADO</span>
-            <span className="text-indigo-600 text-base">{formattedAmount}</span>
+          <div className="flex justify-between items-center text-sm font-bold text-slate-900 pt-1">
+            <span>Total pagado</span>
+            <span className="text-blue-600 font-mono text-base tabular-nums">
+              {formattedAmount}
+            </span>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="flex gap-2 mt-4">
+        <div className="flex gap-2.5 mt-5">
           <button
             onClick={handlePrint}
             id="btn-print-receipt"
-            className="flex-1 border-2 border-slate-900 bg-white text-slate-900 py-2.5 text-xs font-black uppercase tracking-widest hover:bg-slate-900 hover:text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
+            className="flex-1 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
           >
-            <span className="material-symbols-outlined text-[18px]">print</span>
-            IMPRIMIR / PDF
+            <span className="material-symbols-outlined text-[17px]">print</span>
+            Imprimir / PDF
           </button>
           <button
             onClick={onClose}
-            className="flex-1 bg-slate-900 border-2 border-slate-900 text-white py-2.5 text-xs font-black uppercase tracking-widest hover:bg-indigo-600 hover:border-indigo-600 transition-all cursor-pointer"
+            className="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
-            CERRAR
+            Cerrar
           </button>
         </div>
       </div>
     </div>
   );
 };
-

@@ -112,7 +112,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     try {
       const updated = updateUserRole(target.id, nextRole, session);
       setUsers(updated);
-      setAdminMessage(`Rol de ${target.email} actualizado a ${nextRole.toUpperCase()}.`);
+      setAdminMessage(`Rol de ${target.email} actualizado a ${nextRole}.`);
     } catch (err) {
       setAdminMessage(
         err instanceof Error ? err.message : 'No se pudo cambiar el rol.'
@@ -153,147 +153,136 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Top Banner */}
-      <div className="bg-slate-900 text-white p-6 border-2 border-slate-900 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-8">
+      {/* Page Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="text-[10px] text-amber-300 uppercase font-black tracking-widest">
-              {isAdmin ? 'Panel de Administrador · Vista Unificada' : 'Resumen de Préstamos'}
-            </span>
-            {isAdmin && (
-              <span className="text-[9px] font-black uppercase px-2 py-0.5 bg-amber-300 text-slate-900">
-                ROL: ADMIN
-              </span>
-            )}
-          </div>
-          <h2 className="text-2xl font-black uppercase tracking-tight">
-            {isAdmin ? 'Control Global de Créditos' : 'Control de Pagos y Retrasos'}
+          <p className="text-xs font-medium text-blue-600 mb-1">
+            {isAdmin ? 'Panel de administración · Vista unificada' : 'Resumen de cartera'}
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight text-balance">
+            {isAdmin ? 'Control global de créditos' : 'Control de pagos y retrasos'}
           </h2>
-          <p className="text-xs text-slate-300 mt-1 max-w-xl font-bold">
-            {loans.length} créditos activos •{' '}
-            <span className="text-emerald-400">{overallProgress}% de capital recuperado</span>
+          <p className="text-sm text-slate-500 mt-1">
+            {loans.length} créditos activos ·{' '}
+            <span className="text-emerald-700 font-semibold">{overallProgress}% de capital recuperado</span>
             {loansInMora > 0 && (
-              <span className="text-red-400"> • {loansInMora} en mora</span>
+              <span className="text-rose-600 font-semibold"> · {loansInMora} en mora</span>
             )}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {isAdmin && (
             <button
               type="button"
               onClick={handleExportGlobalCsv}
-              className="bg-white border-2 border-white text-slate-900 px-4 py-3 text-xs font-black uppercase tracking-widest hover:bg-amber-300 hover:border-amber-300 cursor-pointer flex items-center gap-1.5"
+              className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 hover:text-slate-900 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
             >
-              <span className="material-symbols-outlined text-[16px]">download</span>
-              CSV Global
+              <span className="material-symbols-outlined text-[17px]">download</span>
+              Exportar CSV
             </button>
           )}
           <button
             onClick={onOpenCalculator}
-            className="bg-indigo-600 border-2 border-indigo-400 text-white px-5 py-3 text-xs font-black uppercase tracking-widest hover:bg-indigo-700 cursor-pointer whitespace-nowrap"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs whitespace-nowrap"
           >
-            + Nuevo / Simulador
+            <span className="material-symbols-outlined text-[17px]">add</span>
+            Nuevo simulador
           </button>
         </div>
       </div>
 
       {/* Global Metrics Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 border-2 border-slate-900">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-            Capital Pendiente
-          </p>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1 font-mono">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <p className="text-xs font-medium text-slate-500">Capital pendiente</p>
+          <p className="text-2xl font-bold text-slate-900 mt-2 font-mono tabular-nums tracking-tight">
             {formatMoney(totalDebt, 'S/')}
           </p>
-          <p className="text-[10px] text-slate-500 font-bold mt-1">
+          <p className="text-xs text-slate-400 mt-1.5 tabular-nums">
             De {formatMoney(totalOriginal, 'S/')} prestados
           </p>
         </div>
 
-        <div className="bg-white p-4 border-2 border-slate-900">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-            Mora / Vencimientos
-          </p>
+        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <p className="text-xs font-medium text-slate-500">Mora y vencimientos</p>
           <p
-            className={`text-xl sm:text-2xl font-black mt-1 ${
-              overdueCuotasCount > 0 ? 'text-red-700' : 'text-emerald-700'
+            className={`text-2xl font-bold mt-2 tracking-tight ${
+              overdueCuotasCount > 0 ? 'text-rose-600' : 'text-emerald-700'
             }`}
           >
             {overdueCuotasCount > 0
-              ? `${overdueCuotasCount} Vencida${overdueCuotasCount !== 1 ? 's' : ''}`
+              ? `${overdueCuotasCount} vencida${overdueCuotasCount !== 1 ? 's' : ''}`
               : 'Al día'}
           </p>
-          <p className="text-[10px] text-slate-500 font-bold mt-1">
-            {pendingCuotasCount} próximas • Mora: {formatMoney(totalLateFees, 'S/')}
+          <p className="text-xs text-slate-400 mt-1.5 tabular-nums">
+            {pendingCuotasCount} próximas · Mora {formatMoney(totalLateFees, 'S/')}
           </p>
         </div>
 
-        <div className="bg-white p-4 border-2 border-slate-900">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-            Interés Proyectado
-          </p>
-          <p className="text-xl sm:text-2xl font-black text-emerald-700 mt-1 font-mono">
+        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <p className="text-xs font-medium text-slate-500">Interés proyectado</p>
+          <p className="text-2xl font-bold text-emerald-700 mt-2 font-mono tabular-nums tracking-tight">
             {formatMoney(totalProjectedInterest, 'S/')}
           </p>
-          <p className="text-[10px] text-slate-500 font-bold mt-1">
-            Suma de {loans.length} créditos
+          <p className="text-xs text-slate-400 mt-1.5">
+            Total en {loans.length} créditos
           </p>
         </div>
 
-        <div className="bg-white p-4 border-2 border-slate-900">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-            Faltantes al Cierre
-          </p>
-          <p className="text-xl sm:text-2xl font-black text-orange-800 mt-1 font-mono">
+        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <p className="text-xs font-medium text-slate-500">Faltantes al cierre</p>
+          <p className="text-2xl font-bold text-amber-700 mt-2 font-mono tabular-nums tracking-tight">
             {formatMoney(totalShortfallAtEnd, 'S/')}
           </p>
-          <p className="text-[10px] text-slate-500 font-bold mt-1">
+          <p className="text-xs text-slate-400 mt-1.5">
             Parciales trasladados + interés
           </p>
         </div>
       </div>
 
-      {/* Visual Pie & Stacked Bar Charts with Credit Zoom */}
+      {/* Visual Charts with Credit Zoom */}
       <DashboardCharts loans={loans} onZoomLoan={(loan) => setZoomedLoan(loan)} />
 
-      {/* ADMIN COMMAND CENTER */}
+      {/* Admin Command Center */}
       {isAdmin ? (
-        <div className="bg-white border-2 border-slate-900">
-          {/* Admin Sub-tabs */}
-          <div className="flex overflow-x-auto border-b-2 border-slate-900 bg-slate-100 no-scrollbar">
+        <section className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+          {/* Sub-navigation Tabs */}
+          <div className="flex overflow-x-auto border-b border-slate-200/80 px-4 pt-3 gap-1 no-scrollbar bg-slate-50/50">
             {(
               [
-                { id: 'creditos', label: `Todos los Créditos (${loans.length})`, icon: 'table_view' },
-                { id: 'pagos', label: `Auditoría Pagos (${allPaymentEvents.length})`, icon: 'receipt_long' },
-                { id: 'usuarios', label: `Usuarios y Roles (${users.length})`, icon: 'admin_panel_settings' },
-                { id: 'simulaciones', label: `Carpetas Simulaciones (${folders.length})`, icon: 'folder' },
+                { id: 'creditos', label: `Créditos (${loans.length})`, icon: 'table_view' },
+                { id: 'pagos', label: `Auditoría de pagos (${allPaymentEvents.length})`, icon: 'receipt_long' },
+                { id: 'usuarios', label: `Usuarios y roles (${users.length})`, icon: 'admin_panel_settings' },
+                { id: 'simulaciones', label: `Carpetas (${folders.length})`, icon: 'folder' },
               ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setAdminSection(tab.id);
-                  setAdminMessage(null);
-                }}
-                className={`px-4 py-3 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-r-2 border-slate-900 whitespace-nowrap cursor-pointer transition-all ${
-                  adminSection === tab.id
-                    ? 'bg-white text-slate-900'
-                    : 'bg-slate-200 text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px]">{tab.icon}</span>
-                {tab.label}
-              </button>
-            ))}
+            ).map((tab) => {
+              const active = adminSection === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setAdminSection(tab.id);
+                    setAdminMessage(null);
+                  }}
+                  className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
+                    active
+                      ? 'border-blue-600 text-blue-600 bg-white rounded-t-xl'
+                      : 'border-transparent text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="p-5 space-y-4">
+          <div className="p-6 space-y-5">
             {adminMessage && (
-              <div className="bg-indigo-50 border-2 border-indigo-900 px-3 py-2 text-xs font-bold text-indigo-950">
+              <div className="rounded-xl bg-blue-50 border border-blue-200 px-4 py-2.5 text-xs font-medium text-blue-900">
                 {adminMessage}
               </div>
             )}
@@ -301,10 +290,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {/* SECTION 1: ALL CREDITS MASTER TABLE */}
             {adminSection === 'creditos' && (
               <div className="space-y-4">
-                {/* Search + Filters */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                {/* Search + Segmented Filters */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="relative flex-1 max-w-md">
-                    <span className="material-symbols-outlined absolute left-3 top-2.5 text-slate-500 text-[18px]">
+                    <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">
                       search
                     </span>
                     <input
@@ -312,70 +301,71 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       placeholder="Buscar por persona, título o código..."
-                      className="w-full pl-9 pr-3 py-2 text-xs font-bold border-2 border-slate-900 focus:outline-none"
+                      className="w-full pl-10 pr-3.5 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none"
                     />
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    {(
-                      [
-                        { id: 'TODOS', label: 'Todos' },
-                        { id: 'EN CURSO', label: 'En curso' },
-                        { id: 'EN MORA', label: 'En mora' },
-                        { id: 'CON_FALTANTES', label: 'Con faltantes' },
-                        { id: 'FINALIZADO', label: 'Finalizados' },
-                      ] as const
-                    ).map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setStatusFilter(f.id)}
-                        className={`px-2.5 py-1.5 border-2 border-slate-900 text-[10px] font-black uppercase cursor-pointer ${
-                          statusFilter === f.id
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-white text-slate-900 hover:bg-slate-100'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+                      {(
+                        [
+                          { id: 'TODOS', label: 'Todos' },
+                          { id: 'EN CURSO', label: 'En curso' },
+                          { id: 'EN MORA', label: 'En mora' },
+                          { id: 'CON_FALTANTES', label: 'Faltantes' },
+                          { id: 'FINALIZADO', label: 'Finalizados' },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setStatusFilter(f.id)}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                            statusFilter === f.id
+                              ? 'bg-white text-slate-900 shadow-2xs'
+                              : 'text-slate-500 hover:text-slate-900'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+
                     <select
                       value={currencyFilter}
                       onChange={(e) =>
                         setCurrencyFilter(e.target.value as 'TODAS' | 'S/' | 'US$')
                       }
-                      className="px-2 py-1.5 border-2 border-slate-900 text-[10px] font-black uppercase bg-white"
+                      aria-label="Filtrar por moneda"
+                      className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 bg-white focus:border-blue-500 focus:outline-none"
                     >
-                      <option value="TODAS">S/ y US$</option>
+                      <option value="TODAS">Todas las monedas</option>
                       <option value="S/">Solo S/</option>
                       <option value="US$">Solo US$</option>
                     </select>
                   </div>
                 </div>
 
-                {/* Master Single-View Table */}
-                <div className="overflow-x-auto border-2 border-slate-900">
-                  <table className="w-full text-left border-collapse text-xs min-w-[880px]">
+                {/* Master Credits Table */}
+                <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+                  <table className="w-full text-left border-collapse text-sm min-w-[880px]">
                     <thead>
-                      <tr className="bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">
-                        <th className="p-3">Crédito / Persona</th>
-                        <th className="p-3">Tasa / Frec.</th>
-                        <th className="p-3">Capital</th>
-                        <th className="p-3">Saldo</th>
-                        <th className="p-3">Interés / Mora</th>
-                        <th className="p-3">Cuotas</th>
-                        <th className="p-3">Estado</th>
-                        <th className="p-3 text-right">Acción</th>
+                      <tr className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-semibold text-slate-500">
+                        <th className="py-3 px-4">Crédito y persona</th>
+                        <th className="py-3 px-4">Tasa</th>
+                        <th className="py-3 px-4 text-right">Capital</th>
+                        <th className="py-3 px-4 text-right">Saldo</th>
+                        <th className="py-3 px-4 text-right">Interés y mora</th>
+                        <th className="py-3 px-4 text-center">Cuotas</th>
+                        <th className="py-3 px-4">Estado</th>
+                        <th className="py-3 px-4 text-right">Acciones</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-slate-100">
                       {filteredLoans.length === 0 ? (
                         <tr>
-                          <td
-                            colSpan={8}
-                            className="p-8 text-center text-xs font-bold text-slate-400 uppercase"
-                          >
-                            No hay créditos que coincidan con el filtro.
+                          <td colSpan={8} className="py-10 text-center text-sm text-slate-500">
+                            No hay créditos que coincidan con los filtros actuales.
                           </td>
                         </tr>
                       ) : (
@@ -399,83 +389,79 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               onClick={() => onSelectLoanAndNavigate(loan.id)}
                               className={`cursor-pointer transition-colors ${
                                 overdue
-                                  ? 'bg-red-50/70 hover:bg-red-100/70'
+                                  ? 'bg-rose-50/40 hover:bg-rose-50/80'
                                   : hasPartial
-                                  ? 'bg-orange-50/50 hover:bg-orange-100/60'
-                                  : 'hover:bg-slate-50'
+                                  ? 'bg-amber-50/30 hover:bg-amber-50/60'
+                                  : 'hover:bg-slate-50/80'
                               }`}
                             >
-                              <td className="p-3">
-                                <p className="font-black text-slate-900 uppercase">
-                                  {loan.codeNumber} — {loan.title}
+                              <td className="py-3.5 px-4">
+                                <p className="font-semibold text-slate-900">
+                                  {loan.title}
                                 </p>
-                                <p className="text-[10px] font-bold text-slate-500 uppercase">
-                                  {loan.category} • Próx: {loan.nextDueDate}
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                  {loan.codeNumber} · {loan.category} · Próx: {loan.nextDueDate}
                                 </p>
                               </td>
-                              <td className="p-3 font-bold text-slate-700 whitespace-nowrap">
-                                {loan.annualRate}% mes
-                                <span className="block text-[10px] uppercase text-indigo-700 font-black">
-                                  {loan.rateType}
+                              <td className="py-3.5 px-4 text-xs text-slate-700 whitespace-nowrap">
+                                <span className="font-semibold">{loan.annualRate}% mes</span>
+                                <span className="block text-[11px] text-slate-500">
+                                  {loan.rateType.toLowerCase()}
                                 </span>
                               </td>
-                              <td className="p-3 font-mono font-bold">
+                              <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-600 tabular-nums">
                                 {formatMoney(loan.totalAmount, loan.currency)}
                               </td>
-                              <td className="p-3 font-mono font-black text-slate-900">
+                              <td className="py-3.5 px-4 text-right font-mono text-xs font-bold text-slate-900 tabular-nums">
                                 {formatMoney(loan.remainingAmount, loan.currency)}
                               </td>
-                              <td className="p-3 font-mono">
-                                <span className="font-bold text-emerald-700 block">
+                              <td className="py-3.5 px-4 text-right font-mono text-xs tabular-nums">
+                                <span className="font-semibold text-emerald-700 block">
                                   {formatMoney(totalInt, loan.currency)}
                                 </span>
                                 {late > 0 && (
-                                  <span className="text-[10px] font-black text-red-700 block">
+                                  <span className="font-sans text-[11px] font-medium text-rose-600 block">
                                     Mora: {formatMoney(late, loan.currency)}
                                   </span>
                                 )}
                                 {closing > 0 && (
-                                  <span className="text-[10px] font-black text-orange-800 block">
+                                  <span className="font-sans text-[11px] font-medium text-amber-700 block">
                                     Cierre: {formatMoney(closing, loan.currency)}
                                   </span>
                                 )}
                               </td>
-                              <td className="p-3 font-black whitespace-nowrap">
+                              <td className="py-3.5 px-4 text-center text-xs font-semibold text-slate-700 tabular-nums whitespace-nowrap">
                                 {paid} / {loan.cuotas.length}
                               </td>
-                              <td className="p-3 whitespace-nowrap">
-                                <span
-                                  className={`inline-block border-2 px-2 py-0.5 text-[9px] font-black uppercase ${
-                                    overdue
-                                      ? 'bg-red-100 text-red-900 border-red-900'
-                                      : loan.status === 'FINALIZADO'
-                                      ? 'bg-emerald-100 text-emerald-900 border-emerald-900'
-                                      : hasPartial
-                                      ? 'bg-orange-100 text-orange-900 border-orange-900'
-                                      : 'bg-slate-900 text-white border-slate-900'
-                                  }`}
-                                >
-                                  {overdue ? 'EN MORA' : hasPartial ? 'PARCIAL' : loan.status}
-                                </span>
+                              <td className="py-3.5 px-4 text-xs font-semibold whitespace-nowrap">
+                                {overdue ? (
+                                  <span className="text-rose-600">En mora</span>
+                                ) : loan.status === 'FINALIZADO' ? (
+                                  <span className="text-emerald-700">Finalizado</span>
+                                ) : hasPartial ? (
+                                  <span className="text-amber-700">Parcial</span>
+                                ) : (
+                                  <span className="text-blue-600">En curso</span>
+                                )}
                               </td>
                               <td
-                                className="p-3 text-right whitespace-nowrap"
+                                className="py-3.5 px-4 text-right whitespace-nowrap"
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                <div className="inline-flex gap-1.5">
+                                <div className="inline-flex items-center gap-1.5">
                                   <button
                                     type="button"
                                     onClick={() => setZoomedLoan(loan)}
-                                    className="px-2 py-1 border-2 border-indigo-900 bg-indigo-50 text-indigo-900 hover:bg-indigo-600 hover:text-white text-[10px] font-black uppercase cursor-pointer inline-flex items-center gap-1"
-                                    title="Hacer zoom en gráficos de este crédito"
+                                    className="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50/60 text-blue-700 hover:bg-blue-600 hover:text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                    title="Ver gráficos en detalle"
                                   >
-                                    <span className="material-symbols-outlined text-[13px]">zoom_in</span>
+                                    <span className="material-symbols-outlined text-[15px]">zoom_in</span>
                                     Zoom
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => onSelectLoanAndNavigate(loan.id)}
-                                    className="px-2.5 py-1 border-2 border-slate-900 bg-white hover:bg-slate-900 hover:text-white text-[10px] font-black uppercase cursor-pointer"
+                                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-900 hover:text-white hover:border-slate-900 text-xs font-semibold transition-colors cursor-pointer"
                                   >
                                     Revisar
                                   </button>
@@ -493,47 +479,44 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             {/* SECTION 2: CONSOLIDATED PAYMENT AUDIT LOG */}
             {adminSection === 'pagos' && (
-              <div className="overflow-x-auto border-2 border-slate-900">
-                <table className="w-full text-left border-collapse text-xs min-w-[720px]">
+              <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+                <table className="w-full text-left border-collapse text-sm min-w-[720px]">
                   <thead>
-                    <tr className="bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">
-                      <th className="p-3">Fecha</th>
-                      <th className="p-3">Crédito</th>
-                      <th className="p-3">Cuota</th>
-                      <th className="p-3">Tipo</th>
-                      <th className="p-3">Recibo / Método</th>
-                      <th className="p-3 text-right">Monto</th>
+                    <tr className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-semibold text-slate-500">
+                      <th className="py-3 px-4">Fecha</th>
+                      <th className="py-3 px-4">Crédito</th>
+                      <th className="py-3 px-4">Cuota</th>
+                      <th className="py-3 px-4">Tipo</th>
+                      <th className="py-3 px-4">Recibo y método</th>
+                      <th className="py-3 px-4 text-right">Monto</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-slate-100">
                     {allPaymentEvents.length === 0 ? (
                       <tr>
-                        <td
-                          colSpan={6}
-                          className="p-8 text-center text-xs font-bold text-slate-400 uppercase"
-                        >
+                        <td colSpan={6} className="py-10 text-center text-sm text-slate-500">
                           Aún no se han registrado pagos en la cartera.
                         </td>
                       </tr>
                     ) : (
                       allPaymentEvents.map((ev) => (
-                        <tr key={ev.id} className="hover:bg-slate-50">
-                          <td className="p-3 font-bold text-slate-700">
+                        <tr key={ev.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3.5 px-4 text-xs text-slate-700">
                             {formatIsoToDisplay(ev.date)}
                           </td>
-                          <td className="p-3 font-black text-slate-900">
-                            {ev.loanCode} {ev.loanTitle}
+                          <td className="py-3.5 px-4 font-semibold text-slate-900">
+                            {ev.loanCode} · {ev.loanTitle}
                           </td>
-                          <td className="p-3 font-bold">#{ev.cuotaNumber || '—'}</td>
-                          <td className="p-3">
-                            <span className="px-2 py-0.5 border border-slate-900 bg-slate-100 text-[9px] font-black uppercase">
-                              {ev.type.replace('_', ' ')}
-                            </span>
+                          <td className="py-3.5 px-4 text-xs text-slate-600">
+                            #{ev.cuotaNumber || '—'}
                           </td>
-                          <td className="p-3 font-bold text-slate-600">
-                            {ev.receiptNumber} • {ev.paymentMethod}
+                          <td className="py-3.5 px-4 text-xs font-medium text-slate-700">
+                            {ev.type.replace('_', ' ')}
                           </td>
-                          <td className="p-3 text-right font-mono font-black text-emerald-700">
+                          <td className="py-3.5 px-4 text-xs text-slate-500">
+                            {ev.receiptNumber} · {ev.paymentMethod}
+                          </td>
+                          <td className="py-3.5 px-4 text-right font-mono text-xs font-bold text-emerald-700 tabular-nums">
                             {formatMoney(ev.amountPaid, ev.currency)}
                           </td>
                         </tr>
@@ -546,31 +529,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             {/* SECTION 3: USERS & ROLES */}
             {adminSection === 'usuarios' && (
-              <div className="overflow-x-auto border-2 border-slate-900">
-                <table className="w-full text-left border-collapse text-xs min-w-[660px]">
+              <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+                <table className="w-full text-left border-collapse text-sm min-w-[660px]">
                   <thead>
-                    <tr className="bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">
-                      <th className="p-3">Usuario</th>
-                      <th className="p-3">Correo</th>
-                      <th className="p-3">Proveedor</th>
-                      <th className="p-3">Último Acceso</th>
-                      <th className="p-3">Rol</th>
-                      <th className="p-3 text-right">Permisos</th>
+                    <tr className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-semibold text-slate-500">
+                      <th className="py-3 px-4">Usuario</th>
+                      <th className="py-3 px-4">Correo</th>
+                      <th className="py-3 px-4">Proveedor</th>
+                      <th className="py-3 px-4">Último acceso</th>
+                      <th className="py-3 px-4">Rol</th>
+                      <th className="py-3 px-4 text-right">Permisos</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-slate-100">
                     {users.map((u) => {
                       const isPrimary =
                         u.email.toLowerCase() === 'rsalasglp@gmail.com' ||
                         u.id === session.userId;
                       return (
-                        <tr key={u.id} className="hover:bg-slate-50">
-                          <td className="p-3 font-black text-slate-900">{u.name}</td>
-                          <td className="p-3 font-bold text-slate-700">{u.email}</td>
-                          <td className="p-3 uppercase text-[10px] font-black">
+                        <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3.5 px-4 font-semibold text-slate-900">{u.name}</td>
+                          <td className="py-3.5 px-4 text-xs text-slate-600">{u.email}</td>
+                          <td className="py-3.5 px-4 text-xs text-slate-600">
                             {u.provider === 'google' ? 'Google' : 'Local'}
                           </td>
-                          <td className="p-3 font-bold text-slate-500">
+                          <td className="py-3.5 px-4 text-xs text-slate-500">
                             {u.lastLoginAt
                               ? new Date(u.lastLoginAt).toLocaleString('es-PE', {
                                   day: '2-digit',
@@ -580,29 +563,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 })
                               : 'Pendiente'}
                           </td>
-                          <td className="p-3">
+                          <td className="py-3.5 px-4 text-xs font-semibold">
                             <span
-                              className={`inline-block border-2 px-2 py-0.5 text-[9px] font-black uppercase ${
-                                u.role === 'admin'
-                                  ? 'bg-slate-900 text-amber-300 border-slate-900'
-                                  : 'bg-slate-100 text-slate-700 border-slate-400'
-                              }`}
+                              className={
+                                u.role === 'admin' ? 'text-blue-700' : 'text-slate-600'
+                              }
                             >
-                              {u.role}
+                              {u.role === 'admin' ? 'Administrador' : 'Usuario'}
                             </span>
                           </td>
-                          <td className="p-3 text-right">
+                          <td className="py-3.5 px-4 text-right">
                             <button
                               type="button"
                               disabled={isPrimary}
                               onClick={() => handleToggleRole(u)}
-                              className="px-2.5 py-1 border-2 border-slate-900 bg-white hover:bg-indigo-600 hover:text-white text-[10px] font-black uppercase cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-600 hover:text-white hover:border-blue-600 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                             >
                               {isPrimary
                                 ? 'Protegido'
                                 : u.role === 'admin'
-                                ? 'Pasar a Usuario'
-                                : 'Hacer Admin'}
+                                ? 'Pasar a usuario'
+                                : 'Hacer admin'}
                             </button>
                           </td>
                         </tr>
@@ -617,33 +598,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {adminSection === 'simulaciones' && (
               <div>
                 {folders.length === 0 ? (
-                  <div className="border-2 border-dashed border-slate-300 py-8 text-center text-xs font-bold text-slate-500 uppercase">
+                  <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500">
                     Aún no hay carpetas de simulaciones guardadas.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {folders.map((folder) => {
                       const latest = folder.versions[0];
                       return (
                         <div
                           key={folder.folderKey}
-                          className="border-2 border-slate-900 bg-slate-50 p-4 space-y-1.5"
+                          className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 space-y-2"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <p className="font-black text-slate-900 uppercase text-xs flex items-center gap-1.5">
-                              <span className="material-symbols-outlined text-amber-600 text-[18px]">
+                            <p className="font-semibold text-slate-900 text-sm flex items-center gap-2 truncate">
+                              <span className="material-symbols-outlined text-amber-500 text-[19px]">
                                 folder
                               </span>
-                              {folder.personName}
+                              <span className="truncate">{folder.personName}</span>
                             </p>
-                            <span className="text-[9px] font-black bg-slate-900 text-amber-300 px-2 py-0.5 uppercase">
+                            <span className="text-xs font-medium text-slate-500 shrink-0">
                               {folder.versions.length} ver.
                             </span>
                           </div>
                           {latest && (
-                            <p className="text-[11px] font-bold text-slate-600">
-                              Última ({latest.versionLabel}): {latest.title} —{' '}
-                              <span className="font-mono font-black text-slate-900">
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                              Última ({latest.versionLabel}): {latest.title} ·{' '}
+                              <span className="font-mono font-semibold text-slate-900 tabular-nums">
                                 {formatMoney(latest.summary.totalToPay, latest.summary.currency)}
                               </span>
                             </p>
@@ -656,12 +637,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             )}
           </div>
-        </div>
+        </section>
       ) : (
         <div className="space-y-4">
-          <div className="bg-amber-50 border-2 border-amber-900 p-3 text-xs font-bold text-amber-950 flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px]">lock</span>
-            La vista consolidada de administración y gestión de roles está reservada para cuentas con rol <strong>ADMIN</strong>.
+          <div className="rounded-2xl bg-amber-50/80 border border-amber-200 px-4 py-3 text-xs text-amber-900 flex items-center gap-2.5">
+            <span className="material-symbols-outlined text-amber-600 text-[18px]">lock</span>
+            <span>
+              La vista consolidada de administración y gestión de roles está reservada para cuentas con rol <strong>Administrador</strong>.
+            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -673,37 +656,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div
                   key={loan.id}
                   onClick={() => onSelectLoanAndNavigate(loan.id)}
-                  className={`bg-white p-5 border-2 border-slate-900 hover:bg-slate-50 transition-all cursor-pointer flex flex-col justify-between ${
-                    overdue ? 'ring-2 ring-red-600' : ''
+                  className={`bg-white rounded-2xl p-5 border transition-all cursor-pointer flex flex-col justify-between shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-md ${
+                    overdue
+                      ? 'border-rose-200 hover:border-rose-300'
+                      : 'border-slate-200/80 hover:border-blue-300'
                   }`}
                 >
                   <div>
-                    <div className="flex justify-between items-start gap-2 mb-2">
-                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
-                        {loan.codeNumber} • {loan.category}
+                    <div className="flex justify-between items-center gap-2 text-xs mb-2">
+                      <span className="text-slate-500 truncate">
+                        {loan.codeNumber} · {loan.category}
                       </span>
                       <span
-                        className={`text-[9px] font-black px-2 py-0.5 uppercase border ${
-                          overdue
-                            ? 'bg-red-100 text-red-900 border-red-900'
-                            : 'bg-slate-900 text-white border-slate-900'
+                        className={`font-semibold shrink-0 ${
+                          overdue ? 'text-rose-600' : 'text-blue-600'
                         }`}
                       >
-                        {overdue ? 'EN MORA' : `${paid}/${total} PAG`}
+                        {overdue ? 'En mora' : `${paid}/${total} pagadas`}
                       </span>
                     </div>
-                    <h4 className="text-base font-black text-slate-900 uppercase leading-tight">
+                    <h4 className="text-base font-bold text-slate-900 leading-snug">
                       {loan.title}
                     </h4>
-                    <p className="text-xl font-black text-slate-900 mt-2 font-mono">
+                    <p className="text-2xl font-bold text-slate-900 mt-3 font-mono tabular-nums">
                       {formatMoney(loan.remainingAmount, loan.currency)}
                     </p>
-                    <p className="text-[11px] font-bold text-slate-500">
-                      {loan.annualRate}% mes • {loan.rateType} • Próx: {loan.nextDueDate}
+                    <p className="text-xs text-slate-500 mt-1">
+                      {loan.annualRate}% mes · {loan.rateType.toLowerCase()} · Próx: {loan.nextDueDate}
                     </p>
                   </div>
-                  <div className="mt-4 pt-3 border-t-2 border-slate-900 flex items-center justify-between text-[11px] font-black uppercase text-slate-900">
-                    <span>Ver Cronograma</span>
+
+                  <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-600">
+                    <span>Ver cronograma</span>
                     <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                   </div>
                 </div>

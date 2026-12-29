@@ -66,31 +66,33 @@ export const SimulateModal: React.FC<SimulateModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border-2 border-slate-900 max-w-lg w-full p-6 relative">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 relative">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-900 border-2 border-slate-900 p-1 hover:bg-slate-900 hover:text-white transition-all cursor-pointer font-bold"
+          className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[18px] block">close</span>
+          <span className="material-symbols-outlined text-[20px] block">close</span>
         </button>
 
-        <div className="flex items-center gap-2 mb-2">
-          <span className="material-symbols-outlined text-slate-900 text-[26px]">calculate</span>
-          <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
-            Adelanto de Capital
-          </h3>
+        <div className="flex items-center gap-3 mb-2 pr-8">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[22px]">calculate</span>
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-slate-900">Adelanto de capital</h3>
+            <p className="text-xs text-slate-500">
+              Calcula el ahorro exacto al aportar capital extra a{' '}
+              <span className="font-semibold text-slate-800">{loan.title}</span>.
+            </p>
+          </div>
         </div>
-        <p className="text-xs font-bold text-slate-500 mb-4">
-          Calcula el ahorro exacto al aportar capital extra a{' '}
-          <span className="font-black text-slate-900">{loan.title}</span>.
-        </p>
 
-        <div className="space-y-4">
+        <div className="space-y-4 mt-5">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-slate-900 block mb-1">
-                Monto Adelanto ({loan.currency})
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                Monto adelanto ({loan.currency})
               </label>
               <input
                 type="number"
@@ -98,12 +100,12 @@ export const SimulateModal: React.FC<SimulateModalProps> = ({
                 onChange={(e) => setExtraAmount(Number(e.target.value))}
                 min={1}
                 max={loan.remainingAmount}
-                className="w-full px-3 py-2 text-sm font-black text-slate-900 bg-white border-2 border-slate-900 font-mono"
+                className="w-full px-3.5 py-2.5 text-sm font-mono font-bold text-slate-900 bg-white border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none tabular-nums"
               />
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-slate-900 block mb-1">
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                 ¿En qué mes? (1 - {maxMonths})
               </label>
               <input
@@ -114,76 +116,84 @@ export const SimulateModal: React.FC<SimulateModalProps> = ({
                 }
                 min={1}
                 max={maxMonths}
-                className="w-full px-3 py-2 text-sm font-black text-slate-900 bg-white border-2 border-slate-900 font-mono"
+                className="w-full px-3.5 py-2.5 text-sm font-mono font-bold text-slate-900 bg-white border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none tabular-nums"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => setStrategy('cuota')}
-              className={`p-3 border-2 border-slate-900 text-left cursor-pointer ${
-                strategy === 'cuota' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'
+              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                strategy === 'cuota'
+                  ? 'border-blue-600 bg-blue-50/80 text-blue-950 ring-1 ring-blue-600/20'
+                  : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
               }`}
             >
-              <p className="text-xs font-black uppercase">Reducir Interés/Cuota</p>
-              <p className={`text-[10px] font-bold ${strategy === 'cuota' ? 'text-slate-300' : 'text-slate-500'}`}>
+              <p className="text-xs font-bold">Reducir interés / cuota</p>
+              <p className={`text-[11px] mt-0.5 ${strategy === 'cuota' ? 'text-blue-700' : 'text-slate-500'}`}>
                 Baja el pago mensual
               </p>
             </button>
             <button
               type="button"
               onClick={() => setStrategy('plazo')}
-              className={`p-3 border-2 border-slate-900 text-left cursor-pointer ${
-                strategy === 'plazo' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'
+              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                strategy === 'plazo'
+                  ? 'border-blue-600 bg-blue-50/80 text-blue-950 ring-1 ring-blue-600/20'
+                  : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
               }`}
             >
-              <p className="text-xs font-black uppercase">Mantener Ritmo</p>
-              <p className={`text-[10px] font-bold ${strategy === 'plazo' ? 'text-slate-300' : 'text-slate-500'}`}>
+              <p className="text-xs font-bold">Mantener ritmo</p>
+              <p className={`text-[11px] mt-0.5 ${strategy === 'plazo' ? 'text-blue-700' : 'text-slate-500'}`}>
                 Liquida capital antes
               </p>
             </button>
           </div>
 
-          <div className="bg-slate-900 text-white p-4 border-2 border-slate-900 space-y-2 text-xs">
+          <div className="rounded-xl bg-slate-900 text-white p-4 space-y-2.5 text-xs">
             <div className="flex justify-between">
-              <span className="text-slate-400 font-bold uppercase text-[10px]">Interés Sin Adelanto:</span>
-              <span className="font-mono font-bold">{formatMoney(simulation.interestBefore, loan.currency)}</span>
+              <span className="text-slate-400">Interés sin adelanto</span>
+              <span className="font-mono font-semibold tabular-nums">
+                {formatMoney(simulation.interestBefore, loan.currency)}
+              </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-400 font-bold uppercase text-[10px]">Interés Con Adelanto:</span>
-              <span className="font-mono font-bold text-indigo-300">{formatMoney(simulation.interestAfter, loan.currency)}</span>
+              <span className="text-slate-400">Interés con adelanto</span>
+              <span className="font-mono font-semibold text-blue-300 tabular-nums">
+                {formatMoney(simulation.interestAfter, loan.currency)}
+              </span>
             </div>
-            <div className="flex justify-between border-t border-slate-700 pt-2">
-              <span className="text-slate-300 font-bold uppercase text-[10px]">Ahorro Exacto:</span>
-              <span className="font-mono font-black text-emerald-400 text-sm">
+            <div className="flex justify-between border-t border-white/10 pt-2.5">
+              <span className="text-slate-200 font-medium">Ahorro exacto</span>
+              <span className="font-mono font-bold text-emerald-400 text-sm tabular-nums">
                 {formatMoney(simulation.interestSavings, loan.currency)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-400 font-bold uppercase text-[10px]">Nuevo Saldo Capital:</span>
-              <span className="font-mono font-black text-amber-300">
+              <span className="text-slate-400">Nuevo saldo capital</span>
+              <span className="font-mono font-bold text-amber-300 tabular-nums">
                 {formatMoney(newPrincipal, loan.currency)}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="flex gap-2 mt-5">
+        <div className="flex gap-2.5 mt-5">
           <button
             onClick={onClose}
-            className="flex-1 border-2 border-slate-900 bg-white text-slate-900 py-2.5 text-xs font-black uppercase tracking-widest hover:bg-slate-100 cursor-pointer"
+            className="flex-1 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
             Cerrar
           </button>
           <button
             onClick={handleApply}
             id="btn-apply-extra-payment"
-            className="flex-1 bg-indigo-600 border-2 border-indigo-600 text-white py-2.5 text-xs font-black uppercase tracking-widest hover:bg-indigo-700 cursor-pointer flex items-center justify-center gap-1.5"
+            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
           >
             <span className="material-symbols-outlined text-[18px]">add_task</span>
-            APLICAR ADELANTO
+            Aplicar adelanto
           </button>
         </div>
       </div>

@@ -54,7 +54,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     typeLabel: string;
   } | null>(null);
 
-  // Recompute late fee dynamically based on chosen actual payment date
   const dynamicDaysLate = useMemo(() => {
     if (!cuota.dueDateIso) return 0;
     return Math.max(0, diffDaysIso(dateIso, cuota.dueDateIso));
@@ -67,7 +66,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   }, [loan.terms, baseDue, dynamicDaysLate, cuota.lateFee]);
 
   const fullCuotaDue = round2(Math.max(0, baseDue + dynamicLateFee - alreadyPaid));
-  const soloInteresDue = round2(Math.max(0, cuota.interest + cuota.insurance + dynamicLateFee - alreadyPaid));
+  const soloInteresDue = round2(
+    Math.max(0, cuota.interest + cuota.insurance + dynamicLateFee - alreadyPaid)
+  );
   const cancelacionDue = round2((cuota.balanceBefore ?? loan.remainingAmount) + soloInteresDue);
 
   const effectiveAmount =
@@ -79,7 +80,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       ? cancelacionDue
       : Math.max(0, Number(customAmount) || 0);
 
-  // Preview of shortfall & deferred interest generated until end of loan
   const regularCuotas = loan.cuotas.filter((c) => !c.isFinalSettlement);
   const lastRegularNumber =
     regularCuotas[regularCuotas.length - 1]?.number || loan.terms?.termMonths || cuota.totalCuotas;
@@ -148,11 +148,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       };
 
       const typeLabelMap: Record<PaymentEventType, string> = {
-        PAGO_CUOTA: 'Cuota Completa',
-        SOLO_INTERES: 'Solo Interés',
-        PAGO_PARCIAL: 'Pago Parcial',
-        ADELANTO_CAPITAL: 'Adelanto Capital',
-        CANCELACION_TOTAL: 'Cancelación Total',
+        PAGO_CUOTA: 'Cuota completa',
+        SOLO_INTERES: 'Solo interés',
+        PAGO_PARCIAL: 'Pago parcial',
+        ADELANTO_CAPITAL: 'Adelanto de capital',
+        CANCELACION_TOTAL: 'Cancelación total',
       };
 
       onSuccess({
@@ -177,127 +177,131 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     }, 300);
   };
 
+  const inputBase =
+    'w-full text-sm text-slate-900 px-3 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none transition-all';
+
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border-2 border-slate-900 max-w-lg w-full p-6 relative max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 relative max-h-[92vh] overflow-y-auto">
         <button
           onClick={onClose}
           disabled={isProcessing}
-          className="absolute top-4 right-4 text-slate-900 border-2 border-slate-900 p-1 hover:bg-slate-900 hover:text-white transition-all cursor-pointer font-bold"
+          className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[18px] block">close</span>
+          <span className="material-symbols-outlined text-[20px] block">close</span>
         </button>
 
         {!isSuccess ? (
-          <form onSubmit={handleProcessPayment} className="space-y-4">
-            <div className="border-b-2 border-slate-900 pb-3 pr-8">
-              <span className="text-[10px] font-black text-slate-900 border-2 border-slate-900 bg-amber-200 px-2 py-0.5 uppercase tracking-widest inline-block">
-                Registrar Pago • Cuota #{cuota.number} / {cuota.totalCuotas}
-              </span>
-              <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight mt-2">
+          <form onSubmit={handleProcessPayment} className="space-y-5">
+            <div className="border-b border-slate-100 pb-4 pr-8">
+              <p className="text-xs font-semibold text-blue-600">
+                Registrar pago · Cuota #{cuota.number} de {cuota.totalCuotas}
+              </p>
+              <h3 className="text-lg font-bold text-slate-900 tracking-tight mt-0.5">
                 {loan.title}
               </h3>
-              <p className="text-xs font-bold text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-1">
                 Vencimiento pactado:{' '}
-                <span className="text-slate-900 font-black">{cuota.dueDate}</span>
+                <span className="text-slate-800 font-semibold">{cuota.dueDate}</span>
                 {dynamicDaysLate > 0 && (
-                  <span className="ml-2 text-red-700 font-black">
+                  <span className="ml-2 text-rose-600 font-semibold">
                     (+{dynamicDaysLate} días de atraso)
                   </span>
                 )}
               </p>
               {alreadyPaid > 0 && (
-                <p className="text-[11px] font-black text-orange-800 bg-orange-50 border border-orange-700 px-2 py-1 mt-2 inline-block">
-                  Ya abonado en esta cuota: {formatMoney(alreadyPaid, loan.currency)} •
-                  Saldo faltante: {formatMoney(fullCuotaDue, loan.currency)}
+                <p className="text-xs font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-2.5 tabular-nums">
+                  Ya abonado: {formatMoney(alreadyPaid, loan.currency)} · Saldo faltante:{' '}
+                  <strong>{formatMoney(fullCuotaDue, loan.currency)}</strong>
                 </p>
               )}
             </div>
 
-            {/* Fecha real de pago */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
-                  Fecha Real de Pago
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Fecha real de pago
                 </label>
                 <input
                   type="date"
                   value={dateIso}
                   onChange={(e) => setDateIso(e.target.value)}
-                  className="w-full text-xs font-bold p-2 border-2 border-slate-900 bg-white"
+                  className={inputBase}
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
-                  Método
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Método de pago
                 </label>
                 <select
                   value={method}
-                  onChange={(e) => setMethod(e.target.value as any)}
-                  className="w-full text-xs font-bold p-2 border-2 border-slate-900 bg-white"
+                  onChange={(e) => setMethod(e.target.value as 'transfer' | 'yape' | 'card' | 'cash')}
+                  className={inputBase}
                 >
                   <option value="yape">Yape / Plin</option>
                   <option value="transfer">Transferencia BCP</option>
                   <option value="cash">Efectivo / Agente</option>
-                  <option value="card">Tarjeta Débito/Crédito</option>
+                  <option value="card">Tarjeta débito/crédito</option>
                 </select>
               </div>
             </div>
 
-            {/* Payment Type */}
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1.5">
+              <label className="text-xs font-semibold text-slate-700 block mb-2">
                 ¿Qué está pagando el cliente?
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 {[
                   {
                     id: 'PAGO_CUOTA',
-                    label: alreadyPaid > 0 ? 'Completar Saldo' : 'Cuota Completa',
+                    label: alreadyPaid > 0 ? 'Completar saldo' : 'Cuota completa',
                     sub: formatMoney(fullCuotaDue, loan.currency),
                   },
                   {
                     id: 'PAGO_PARCIAL',
-                    label: 'Pago Parcial',
+                    label: 'Pago parcial',
                     sub: 'Faltante al final + int.',
                   },
                   {
                     id: 'SOLO_INTERES',
-                    label: 'Solo Interés',
+                    label: 'Solo interés',
                     sub: formatMoney(soloInteresDue, loan.currency),
                   },
                   {
                     id: 'CANCELACION_TOTAL',
-                    label: 'Liquidar Todo',
+                    label: 'Liquidar todo',
                     sub: formatMoney(cancelacionDue, loan.currency),
                   },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => handleSelectType(opt.id as PaymentEventType)}
-                    className={`p-2.5 border-2 border-slate-900 text-left transition-all cursor-pointer ${
-                      paymentType === opt.id
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-white text-slate-900 hover:bg-slate-100'
-                    }`}
-                  >
-                    <p className="text-[11px] font-black uppercase">{opt.label}</p>
-                    <p
-                      className={`text-[10px] font-mono font-bold ${
-                        paymentType === opt.id ? 'text-amber-300' : 'text-slate-500'
+                ].map((opt) => {
+                  const selected = paymentType === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSelectType(opt.id as PaymentEventType)}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        selected
+                          ? 'border-blue-600 bg-blue-50/80 text-blue-950 ring-1 ring-blue-600/20'
+                          : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
                       }`}
                     >
-                      {opt.sub}
-                    </p>
-                  </button>
-                ))}
+                      <p className="text-xs font-bold">{opt.label}</p>
+                      <p
+                        className={`text-xs font-mono mt-0.5 tabular-nums ${
+                          selected ? 'text-blue-700 font-semibold' : 'text-slate-500'
+                        }`}
+                      >
+                        {opt.sub}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {paymentType === 'SOLO_INTERES' && loan.terms && (
-              <div className="bg-indigo-50 border-2 border-indigo-900 p-2.5 text-[11px] font-bold text-indigo-900">
-                Política activa:{' '}
+              <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900">
+                <strong className="font-semibold">Política activa:</strong>{' '}
                 {loan.terms.delayPolicy === 'EXTENDER_PLAZO'
                   ? 'El capital se mantiene intacto y se extiende el plazo +1 mes automáticamente.'
                   : 'El capital no amortizado se redistribuye dentro del plazo original.'}
@@ -305,10 +309,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             )}
 
             {paymentType === 'PAGO_PARCIAL' && (
-              <div className="space-y-2.5 bg-orange-50 border-2 border-orange-900 p-3">
+              <div className="space-y-3 rounded-xl bg-amber-50/80 border border-amber-200 p-4">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-orange-900 block mb-1">
-                    Monto del Abono Parcial ({loan.currency})
+                  <label className="text-xs font-semibold text-amber-900 block mb-1.5">
+                    Monto del abono parcial ({loan.currency})
                   </label>
                   <input
                     type="number"
@@ -317,32 +321,31 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     step={0.01}
                     value={customAmount}
                     onChange={(e) => setCustomAmount(Number(e.target.value))}
-                    className="w-full text-sm font-mono font-black p-2.5 border-2 border-slate-900 bg-white"
+                    className={`${inputBase} font-mono font-bold tabular-nums`}
                   />
                 </div>
                 {projectedShortfall > 0 && (
-                  <div className="text-[11px] font-bold text-orange-950 space-y-1 border-t border-orange-300 pt-2">
+                  <div className="text-xs text-amber-950 space-y-1.5 border-t border-amber-200 pt-2.5">
                     <p className="flex justify-between">
                       <span>Pago faltante de esta cuota:</span>
-                      <span className="font-mono font-black">
+                      <span className="font-mono font-semibold tabular-nums">
                         {formatMoney(projectedShortfall, loan.currency)}
                       </span>
                     </p>
                     <p className="flex justify-between">
                       <span>
-                        Tasa faltante: <strong className="text-red-700">{round2(monthlyRate * 100)}%/mes</strong>{' '}
-                        <span className="text-slate-600">(orig. {round2(originalMonthlyRate * 100)}%)</span> × {monthsUntilEnd}m:
+                        Tasa faltante ({round2(monthlyRate * 100)}%/mes vs {round2(originalMonthlyRate * 100)}%) × {monthsUntilEnd}m:
                       </span>
-                      <span className="font-mono font-black text-red-700">
+                      <span className="font-mono font-semibold text-rose-700 tabular-nums">
                         +{formatMoney(projectedDeferredInterest, loan.currency)}
                       </span>
                     </p>
-                    <p className="text-[10px] font-bold text-orange-900">
-                      Si pasa del {nextMonthDueDate || 'siguiente mes'}, la diferencia pasa al cierre.
+                    <p className="text-[11px] text-amber-800">
+                      Si pasa del {nextMonthDueDate || 'siguiente mes'}, la diferencia se traslada al cierre.
                     </p>
-                    <p className="flex justify-between border-t border-orange-300 pt-1 font-black">
-                      <span>Se paga al final del proceso:</span>
-                      <span className="font-mono text-red-800">
+                    <p className="flex justify-between border-t border-amber-200 pt-1.5 font-semibold">
+                      <span>Total extra al final del crédito:</span>
+                      <span className="font-mono text-rose-700 tabular-nums">
                         {formatMoney(
                           round2(projectedShortfall + projectedDeferredInterest),
                           loan.currency
@@ -355,40 +358,38 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             )}
 
             {/* Live Waterfall Allocation Preview */}
-            <div className="bg-slate-900 text-white p-4 border-2 border-slate-900 space-y-2 text-xs">
-              <div className="flex justify-between items-center border-b border-slate-700 pb-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                  Total a Registrar Hoy
-                </span>
-                <span className="text-xl font-mono font-black text-white">
+            <div className="rounded-xl bg-slate-900 text-white p-4 space-y-3">
+              <div className="flex justify-between items-center border-b border-white/10 pb-2.5">
+                <span className="text-xs text-slate-400">Total a registrar hoy</span>
+                <span className="text-xl font-mono font-bold text-white tabular-nums">
                   {formatMoney(effectiveAmount, loan.currency)}
                 </span>
               </div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+              <p className="text-[11px] text-slate-400">
                 Distribución automática (Mora → Interés → Seguro → Capital)
               </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono tabular-nums">
                 <div>
-                  <span className="text-slate-400 block text-[9px] uppercase font-sans">Mora</span>
-                  <span className="font-black text-red-400">
+                  <span className="text-slate-400 block text-[11px] font-sans">Mora</span>
+                  <span className="font-semibold text-rose-400">
                     {formatMoney(previewAllocation.lateFee, loan.currency)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[9px] uppercase font-sans">Interés</span>
-                  <span className="font-black text-emerald-400">
+                  <span className="text-slate-400 block text-[11px] font-sans">Interés</span>
+                  <span className="font-semibold text-emerald-400">
                     {formatMoney(previewAllocation.interest, loan.currency)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[9px] uppercase font-sans">Seguro</span>
-                  <span className="font-black text-slate-200">
+                  <span className="text-slate-400 block text-[11px] font-sans">Seguro</span>
+                  <span className="font-semibold text-slate-200">
                     {formatMoney(previewAllocation.insurance, loan.currency)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[9px] uppercase font-sans">Capital</span>
-                  <span className="font-black text-indigo-300">
+                  <span className="text-slate-400 block text-[11px] font-sans">Capital</span>
+                  <span className="font-semibold text-blue-300">
                     {formatMoney(previewAllocation.capital, loan.currency)}
                   </span>
                 </div>
@@ -396,7 +397,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                 Observación (opcional)
               </label>
               <input
@@ -404,7 +405,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Ej. Abono parcial, saldo queda para el cierre"
-                className="w-full text-xs font-bold p-2 border-2 border-slate-900 bg-white"
+                className={inputBase}
               />
             </div>
 
@@ -412,42 +413,40 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               type="submit"
               disabled={isProcessing || effectiveAmount <= 0}
               id="btn-confirm-payment-modal"
-              className="w-full bg-indigo-600 border-2 border-indigo-600 text-white py-3 text-xs font-black tracking-widest uppercase hover:bg-indigo-700 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-xs"
             >
               <span className="material-symbols-outlined text-[18px]">check_circle</span>
               {isProcessing
                 ? 'Registrando...'
-                : `CONFIRMAR ${formatMoney(effectiveAmount, loan.currency)}`}
+                : `Confirmar ${formatMoney(effectiveAmount, loan.currency)}`}
             </button>
           </form>
         ) : (
           <div className="text-center py-4">
-            <div className="w-16 h-16 bg-emerald-100 border-2 border-emerald-900 text-emerald-900 flex items-center justify-center mx-auto mb-3">
-              <span className="material-symbols-outlined text-[36px]">task_alt</span>
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+              <span className="material-symbols-outlined text-[32px]">task_alt</span>
             </div>
-            <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">
-              ¡Pago Registrado!
-            </h3>
-            <p className="text-xs font-bold text-slate-500 mt-1">
-              {txDetails?.typeLabel} — Cuota #{cuota.number} (
+            <h3 className="text-xl font-bold text-slate-900">Pago registrado</h3>
+            <p className="text-sm text-slate-500 mt-1">
+              {txDetails?.typeLabel} · Cuota #{cuota.number} (
               {formatMoney(txDetails?.amountPaid || 0, loan.currency)})
             </p>
-            <div className="bg-slate-100 p-4 border-2 border-slate-900 my-4 text-left text-xs space-y-1.5">
+            <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-4 my-5 text-left text-xs space-y-2">
               <p className="flex justify-between">
-                <span className="text-slate-500 font-bold uppercase text-[10px]">Transacción:</span>
-                <span className="font-mono font-black">{txDetails?.txId}</span>
+                <span className="text-slate-500">Transacción</span>
+                <span className="font-mono font-semibold text-slate-900">{txDetails?.txId}</span>
               </p>
               <p className="flex justify-between">
-                <span className="text-slate-500 font-bold uppercase text-[10px]">Recibo:</span>
-                <span className="font-mono font-black">{txDetails?.receiptNo}</span>
+                <span className="text-slate-500">Recibo</span>
+                <span className="font-mono font-semibold text-slate-900">{txDetails?.receiptNo}</span>
               </p>
             </div>
             <button
               onClick={onClose}
               id="btn-close-success-modal"
-              className="w-full bg-slate-900 border-2 border-slate-900 text-white py-3 text-xs font-black uppercase tracking-widest hover:bg-indigo-600 transition-all cursor-pointer"
+              className="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
             >
-              VOLVER AL CRONOGRAMA
+              Volver al cronograma
             </button>
           </div>
         )}

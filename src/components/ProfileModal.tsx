@@ -27,7 +27,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     () => getAuthSettings().inactivityMinutes
   );
 
-  // Change password state
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -83,60 +82,56 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     }
   };
 
+  const inputBase =
+    'w-full text-sm text-slate-900 px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none';
+
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border-2 border-slate-900 max-w-md w-full p-6 relative max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 relative max-h-[92vh] overflow-y-auto">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-900 border-2 border-slate-900 p-1 hover:bg-slate-900 hover:text-white transition-all cursor-pointer font-bold"
+          className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[18px] block">close</span>
+          <span className="material-symbols-outlined text-[20px] block">close</span>
         </button>
 
-        <div className="text-center pb-4 border-b-2 border-slate-900">
-          <div className="w-20 h-20 bg-slate-900 text-white border-2 border-slate-900 flex items-center justify-center mx-auto mb-2 text-3xl font-black">
+        {/* User Avatar & Info */}
+        <div className="text-center pb-5 border-b border-slate-100">
+          <div className="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto mb-3 text-2xl font-bold shadow-sm">
             {initials}
           </div>
-          <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
-            {session.name}
-          </h3>
-          <p className="text-xs text-slate-500 font-bold mt-0.5">{session.email}</p>
-          <div className="flex flex-wrap justify-center gap-1.5 mt-2">
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest border ${
-                session.role === 'admin'
-                  ? 'bg-slate-900 border-slate-900 text-amber-300'
-                  : 'bg-slate-100 border-slate-400 text-slate-700'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[13px]">admin_panel_settings</span>
-              {session.role === 'admin' ? 'ADMINISTRADOR' : 'USUARIO'}
+          <h3 className="text-lg font-bold text-slate-900">{session.name}</h3>
+          <p className="text-xs text-slate-500 mt-0.5">{session.email}</p>
+          <p className="text-xs font-medium text-slate-500 mt-2">
+            <span className="text-blue-600 font-semibold">
+              {session.role === 'admin' ? 'Administrador' : 'Usuario'}
+            </span>{' '}
+            ·{' '}
+            <span className="text-emerald-700">
+              {session.provider === 'google' ? 'Google (clave local)' : 'Sesión protegida'}
             </span>
-            <span className="inline-flex items-center gap-1 bg-emerald-100 border border-emerald-600 text-emerald-800 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest">
-              <span className="material-symbols-outlined text-[13px]">verified_user</span>
-              {session.provider === 'google' ? 'Google (Clave Local)' : 'Sesión Protegida'}
-            </span>
-          </div>
+          </p>
         </div>
 
-        <div className="space-y-3 py-4 text-xs font-bold">
-          <div className="flex justify-between items-center p-2.5 bg-slate-50 border border-slate-200">
-            <div className="flex items-center gap-2 text-slate-700">
-              <span className="material-symbols-outlined text-slate-900 text-[20px]">history</span>
-              <span className="uppercase text-[11px] tracking-wider">Último acceso</span>
+        {/* Settings */}
+        <div className="space-y-3 py-5 text-xs">
+          <div className="flex justify-between items-center p-3 rounded-xl bg-slate-50/80 border border-slate-100">
+            <div className="flex items-center gap-2.5 text-slate-600 font-medium">
+              <span className="material-symbols-outlined text-slate-400 text-[19px]">history</span>
+              <span>Último acceso</span>
             </div>
-            <span className="font-black text-slate-900 text-[11px]">{lastLoginLabel}</span>
+            <span className="font-semibold text-slate-900">{lastLoginLabel}</span>
           </div>
 
-          <div className="flex justify-between items-center p-2.5 bg-slate-50 border border-slate-200 gap-2">
-            <div className="flex items-center gap-2 text-slate-700">
-              <span className="material-symbols-outlined text-slate-900 text-[20px]">timer</span>
-              <span className="uppercase text-[11px] tracking-wider">Bloqueo automático</span>
+          <div className="flex justify-between items-center p-3 rounded-xl bg-slate-50/80 border border-slate-100 gap-2">
+            <div className="flex items-center gap-2.5 text-slate-600 font-medium">
+              <span className="material-symbols-outlined text-slate-400 text-[19px]">timer</span>
+              <span>Bloqueo automático</span>
             </div>
             <select
               value={inactivityMinutes}
               onChange={(e) => handleInactivityChange(Number(e.target.value))}
-              className="text-[11px] font-black border-2 border-slate-900 bg-white px-2 py-1"
+              className="text-xs font-semibold text-slate-800 border border-slate-200 rounded-lg bg-white px-2.5 py-1.5 focus:border-blue-500 focus:outline-none"
             >
               <option value={5}>5 min</option>
               <option value={15}>15 min</option>
@@ -146,7 +141,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
 
           {/* Toggle change password */}
-          <div className="border-2 border-slate-900 p-3 bg-white">
+          <div className="rounded-xl border border-slate-200/80 p-3.5 bg-white">
             <button
               type="button"
               onClick={() => {
@@ -154,26 +149,31 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 setPwError(null);
                 setPwSuccess(null);
               }}
-              className="w-full flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-slate-900 cursor-pointer"
+              className="w-full flex items-center justify-between text-xs font-semibold text-slate-800 cursor-pointer"
             >
-              <span className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px]">password</span>
-                Cambiar Contraseña
+              <span className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-slate-400 text-[19px]">
+                  password
+                </span>
+                Cambiar contraseña
               </span>
-              <span className="material-symbols-outlined text-[18px]">
+              <span className="material-symbols-outlined text-slate-400 text-[19px]">
                 {showChangePassword ? 'expand_less' : 'expand_more'}
               </span>
             </button>
 
             {showChangePassword && (
-              <form onSubmit={handlePasswordSubmit} className="space-y-2.5 mt-3 pt-3 border-t border-slate-200">
+              <form
+                onSubmit={handlePasswordSubmit}
+                className="space-y-2.5 mt-3.5 pt-3.5 border-t border-slate-100"
+              >
                 {pwError && (
-                  <p className="text-[11px] font-bold text-red-700 bg-red-50 border border-red-700 p-2">
+                  <p className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5">
                     {pwError}
                   </p>
                 )}
                 {pwSuccess && (
-                  <p className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-700 p-2">
+                  <p className="text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
                     {pwSuccess}
                   </p>
                 )}
@@ -183,7 +183,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Contraseña actual"
-                  className="w-full text-xs p-2 border-2 border-slate-900"
+                  className={inputBase}
                 />
                 <input
                   type="password"
@@ -192,11 +192,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Nueva contraseña (mín. 8 caracteres)"
-                  className="w-full text-xs p-2 border-2 border-slate-900"
+                  className={inputBase}
                 />
                 {newPassword.length > 0 && (
-                  <p className="text-[10px] font-black uppercase text-slate-600">
-                    Seguridad: {strength.label}
+                  <p className="text-xs text-slate-500">
+                    Seguridad: <span className="font-semibold text-slate-800">{strength.label}</span>
                   </p>
                 )}
                 <input
@@ -206,36 +206,37 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   value={confirmNewPassword}
                   onChange={(e) => setConfirmNewPassword(e.target.value)}
                   placeholder="Confirmar nueva contraseña"
-                  className="w-full text-xs p-2 border-2 border-slate-900"
+                  className={inputBase}
                 />
                 <button
                   type="submit"
                   disabled={isSavingPw}
-                  className="w-full bg-indigo-600 border-2 border-slate-900 text-white py-2 text-[10px] font-black uppercase tracking-widest hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {isSavingPw ? 'Guardando...' : 'ACTUALIZAR CONTRASEÑA'}
+                  {isSavingPw ? 'Guardando...' : 'Actualizar contraseña'}
                 </button>
               </form>
             )}
           </div>
         </div>
 
-        <div className="flex gap-2">
+        {/* Footer Actions */}
+        <div className="flex gap-2.5">
           <button
             onClick={() => {
               onClose();
               onLogout();
             }}
-            className="flex-1 bg-red-600 border-2 border-red-900 text-white py-2.5 text-xs font-black uppercase tracking-widest hover:bg-red-700 transition-all cursor-pointer flex items-center justify-center gap-1"
+            className="flex-1 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
           >
             <span className="material-symbols-outlined text-[16px]">logout</span>
-            SALIR
+            Cerrar sesión
           </button>
           <button
             onClick={onClose}
-            className="flex-1 bg-slate-900 border-2 border-slate-900 text-white py-2.5 text-xs font-black uppercase tracking-widest hover:bg-indigo-600 hover:border-indigo-600 transition-all cursor-pointer"
+            className="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
-            CERRAR
+            Cerrar
           </button>
         </div>
       </div>

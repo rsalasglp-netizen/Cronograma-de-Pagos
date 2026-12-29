@@ -208,7 +208,6 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
     [terms, simulatedDelayMonths]
   );
 
-  // Keep the main "Pagos" schedule live-synced with the calculator ("hoja principal")
   useEffect(() => {
     if (!onLiveSync) return;
     onLiveSync({
@@ -312,7 +311,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
     setFolders(refreshed);
     setSelectedFolderKey(saved.folderKey);
     setVersionNotice(
-      `Versión ${saved.versionLabel} guardada en carpeta "${saved.personName}".`
+      `Versión ${saved.versionLabel} guardada en la carpeta "${saved.personName}".`
     );
     return saved;
   };
@@ -364,8 +363,8 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
       const result = await exportVersionToPersonFolder(ver, verActive);
       setVersionNotice(
         result.mode === 'folder'
-          ? `Exportado en carpeta PC: ${result.location}`
-          : `Descargado: ${result.location}`
+          ? `Exportado en carpeta: ${result.location}`
+          : `Archivo descargado: ${result.location}`
       );
     } catch (err) {
       if ((err as { name?: string })?.name === 'AbortError') return;
@@ -387,7 +386,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
     const newLoan = buildLoanFromTerms({
       id: `loan-custom-${Date.now()}`,
       codeNumber: code,
-      category: `${saved.personName.toUpperCase()} • ${saved.versionLabel}`,
+      category: `${saved.personName} · ${saved.versionLabel}`,
       title: title.trim() || `Préstamo ${code}`,
       terms,
       asOfDate: terms.firstDueDate,
@@ -395,61 +394,65 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
     onAddSimulatedLoan(newLoan);
   };
 
+  const inputBase =
+    'w-full text-sm text-slate-900 px-3 py-2.5 rounded-xl border border-slate-200 bg-white placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none transition-all';
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Header Banner */}
-      <div className="bg-white border-2 border-slate-900 p-6">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 mb-5 border-b-2 border-slate-900">
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 bg-amber-300 border-2 border-slate-900 inline-block mb-2">
-              Motor de Cálculo Unificado
-            </span>
-            <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
-              Simulador & Comparador de Pagos
-            </h2>
-            <p className="text-xs font-bold text-slate-500 mt-1">
-              Modela fechas reales, tasa mensual/trimestral/semestral/anual, adelantos de capital y retrasos. Compara al instante solo interés vs interés + capital.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleLoadExcelAdelantoPreset}
-            className="px-3 py-2 border-2 border-slate-900 bg-slate-100 hover:bg-slate-900 hover:text-white text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap"
-          >
-            Cargar Ejemplo Adelanto (S/ 1,000 mes 2)
-          </button>
+    <div className="space-y-8">
+      {/* Page Intro Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-blue-600 mb-1">Motor de cálculo unificado</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight text-balance">
+            Simulador y comparador de pagos
+          </h2>
+          <p className="text-sm text-slate-500 mt-1 max-w-2xl">
+            Modela fechas reales, frecuencias de pago, adelantos de capital y reglas de retraso. Los cambios se sincronizan al instante con tu cronograma principal.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left Form (7 cols) */}
-          <div className="lg:col-span-7 space-y-5">
-            {/* Basic terms */}
-            <div className="bg-indigo-50 border-2 border-slate-900 p-3 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <button
+          type="button"
+          onClick={handleLoadExcelAdelantoPreset}
+          className="self-start sm:self-auto px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-2xs flex items-center gap-1.5"
+        >
+          <span className="material-symbols-outlined text-[16px] text-blue-600">bolt</span>
+          Cargar ejemplo adelanto (S/ 1,000 mes 2)
+        </button>
+      </div>
+
+      {/* Main Split: Form Canvas (Left 7 cols) + Summary Panel (Right 5 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Form Container */}
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-6 space-y-6">
+          {/* Client & Title Section */}
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
               <div className="sm:col-span-8">
-                <label className="text-[10px] font-black uppercase tracking-widest text-indigo-950 block mb-1">
-                  Persona / Cliente (Nombre de Carpeta)
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Persona o cliente
                 </label>
                 <input
                   type="text"
                   value={personName}
                   onChange={(e) => setPersonName(e.target.value)}
                   placeholder="Ej. Roberto Salas"
-                  className="w-full text-xs font-black p-2.5 border-2 border-slate-900 bg-white focus:outline-none"
+                  className={inputBase}
                 />
               </div>
-              <div className="sm:col-span-4 text-[10px] font-bold text-indigo-900">
-                <span className="block uppercase font-black">Carpeta / Próxima</span>
-                <span className="font-mono font-black text-xs text-slate-900">
+              <div className="sm:col-span-4 pb-1">
+                <p className="text-[11px] font-medium text-slate-400">Carpeta y versión</p>
+                <p className="text-xs font-mono font-semibold text-slate-700 mt-0.5 truncate">
                   /{normalizeFolderKey(personName)} · v{nextVersionNumber}
-                </span>
+                </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
               <div className="sm:col-span-8">
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-700">
-                    Nombre del Préstamo
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="input-loan-title" className="text-xs font-semibold text-slate-700">
+                    Nombre del préstamo
                   </label>
                   {isTitleManual ? (
                     <button
@@ -458,13 +461,12 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                         setIsTitleManual(false);
                         setCustomTitle('');
                       }}
-                      className="text-[9px] font-black uppercase text-indigo-700 hover:underline cursor-pointer"
-                      title="Volver al nombre automático dinámico"
+                      className="text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
                     >
                       Usar automático
                     </button>
                   ) : (
-                    <span className="text-[9px] font-bold uppercase text-emerald-700">
+                    <span className="text-[11px] font-medium text-emerald-600">
                       Automático · editable
                     </span>
                   )}
@@ -484,27 +486,34 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                     }
                   }}
                   placeholder={defaultLoanTitle}
-                  className="w-full text-xs font-bold p-2.5 border-2 border-slate-900 focus:outline-none focus:bg-slate-50"
+                  className={inputBase}
                 />
               </div>
               <div className="sm:col-span-4">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                   Moneda
                 </label>
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value as 'S/' | 'US$')}
-                  className="w-full text-xs font-black p-2.5 border-2 border-slate-900 bg-white focus:outline-none"
+                  className={inputBase}
                 >
                   <option value="S/">Soles (S/)</option>
                   <option value="US$">Dólares (US$)</option>
                 </select>
               </div>
             </div>
+          </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <hr className="border-slate-100" />
+
+          {/* Core Financial Inputs */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-bold text-slate-900">Condiciones financieras</h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
+                <label htmlFor="input-principal" className="text-xs font-semibold text-slate-700 block mb-1.5">
                   Monto ({currency})
                 </label>
                 <input
@@ -528,14 +537,14 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                       setPrincipal(parsed);
                     }
                   }}
-                  placeholder="Ej. 2100"
-                  className="w-full text-xs font-black p-2.5 border-2 border-slate-900 font-mono focus:outline-none"
+                  placeholder="2100"
+                  className={`${inputBase} font-mono font-semibold tabular-nums`}
                 />
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
-                  Interés Mensual (%)
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Interés mensual (%)
                 </label>
                 <input
                   type="number"
@@ -543,18 +552,18 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                   step={0.5}
                   value={rate}
                   onChange={(e) => setRate(Number(e.target.value))}
-                  className="w-full text-xs font-black p-2.5 border-2 border-slate-900 font-mono text-indigo-700 focus:outline-none"
+                  className={`${inputBase} font-mono font-semibold text-blue-700 tabular-nums`}
                 />
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
-                  Frecuencia Pago
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Frecuencia
                 </label>
                 <select
                   value={ratePeriod}
                   onChange={(e) => setRatePeriod(e.target.value as RatePeriod)}
-                  className="w-full text-xs font-black p-2.5 border-2 border-slate-900 bg-white focus:outline-none"
+                  className={inputBase}
                 >
                   <option value="MENSUAL">Mensual (1m)</option>
                   <option value="TRIMESTRAL">Trimestral (3m)</option>
@@ -564,14 +573,14 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
-                  Plazo (Meses)
+                <label htmlFor="input-term-months" className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Plazo (meses)
                 </label>
-                <div className="flex border-2 border-slate-900 bg-white">
+                <div className="flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15">
                   <button
                     type="button"
                     onClick={() => applyTermMonths(termMonths - 1)}
-                    className="px-2 bg-slate-100 hover:bg-slate-900 hover:text-white text-xs font-black border-r border-slate-900 cursor-pointer"
+                    className="px-2.5 py-2.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 font-semibold transition-colors cursor-pointer"
                     title="Restar 1 mes"
                   >
                     −
@@ -599,66 +608,69 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                         applyTermMonths(parsed);
                       }
                     }}
-                    className="w-full min-w-0 text-xs font-black p-2 font-mono text-center focus:outline-none"
+                    className="w-full min-w-0 text-sm font-mono font-semibold text-center text-slate-900 py-2 focus:outline-none tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => applyTermMonths(termMonths + 1)}
-                    className="px-2 bg-slate-100 hover:bg-slate-900 hover:text-white text-xs font-black border-l border-slate-900 cursor-pointer"
+                    className="px-2.5 py-2.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 font-semibold transition-colors cursor-pointer"
                     title="Sumar 1 mes"
                   >
                     +
                   </button>
                 </div>
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {[3, 6, 9, 12, 18, 24].map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => applyTermMonths(m)}
-                      className={`px-1.5 py-0.5 text-[9px] font-black border cursor-pointer ${
-                        termMonths === m
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-900'
-                      }`}
-                    >
-                      {m}m
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* Quick Term Presets */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-slate-400 mr-1">Plazos rápidos:</span>
+              {[3, 6, 9, 12, 18, 24].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => applyTermMonths(m)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    termMonths === m
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                  }`}
+                >
+                  {m}m
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
-                  1ra Fecha de Pago
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Primera fecha de pago
                 </label>
                 <input
                   type="date"
                   value={firstDueDate}
                   onChange={(e) => setFirstDueDate(e.target.value)}
-                  className="w-full text-xs font-bold p-2.5 border-2 border-slate-900 bg-white focus:outline-none"
+                  className={inputBase}
                 />
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
-                  Regla de Fechas
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Regla de fechas
                 </label>
                 <select
                   value={dateRule}
                   onChange={(e) => setDateRule(e.target.value as DateRule)}
-                  className="w-full text-xs font-bold p-2.5 border-2 border-slate-900 bg-white focus:outline-none"
+                  className={inputBase}
                 >
                   <option value="DIA_FIJO_MES">Mismo día cada mes</option>
-                  <option value="CADA_30_DIAS">Cada 30 días (Excel)</option>
+                  <option value="CADA_30_DIAS">Cada 30 días</option>
                 </select>
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1">
-                  Seguro/Cargo mes
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Seguro o cargo mensual
                 </label>
                 <input
                   type="number"
@@ -666,23 +678,26 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                   step={5}
                   value={insuranceMonthly}
                   onChange={(e) => setInsuranceMonthly(Number(e.target.value))}
-                  className="w-full text-xs font-bold p-2.5 border-2 border-slate-900 font-mono focus:outline-none"
+                  className={`${inputBase} font-mono tabular-nums`}
                 />
               </div>
             </div>
+          </div>
 
-            {/* Modalidad */}
-            <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-slate-700 block mb-1.5">
-                Modalidad Activa para Guardar / Ver Detalle
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[
-                  { id: 'BULLET', label: 'Solo Interés', sub: 'Capital al final' },
-                  { id: 'LINEAL_SIMPLE', label: 'Int+Cap Lineal', sub: 'Interés fijo' },
-                  { id: 'FRANCES', label: 'Francés', sub: 'Cuota fija' },
-                  { id: 'ALEMAN', label: 'Alemán', sub: 'Capital fijo' },
-                ].map((opt) => (
+          <hr className="border-slate-100" />
+
+          {/* Amortization Modality Selector */}
+          <div className="space-y-2.5">
+            <h3 className="text-sm font-bold text-slate-900">Modalidad de amortización</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {[
+                { id: 'BULLET', label: 'Solo interés', sub: 'Capital al final' },
+                { id: 'LINEAL_SIMPLE', label: 'Lineal simple', sub: 'Interés fijo' },
+                { id: 'FRANCES', label: 'Francés', sub: 'Cuota fija' },
+                { id: 'ALEMAN', label: 'Alemán', sub: 'Capital fijo' },
+              ].map((opt) => {
+                const isSelected = selectedSystem === opt.id && selectedScenarioId !== 'delay';
+                return (
                   <button
                     key={opt.id}
                     type="button"
@@ -697,347 +712,368 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                       };
                       setSelectedScenarioId(idMap[nextSys]);
                     }}
-                    className={`p-2.5 border-2 border-slate-900 text-left transition-all cursor-pointer ${
-                      selectedSystem === opt.id && selectedScenarioId !== 'delay'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-white text-slate-900 hover:bg-slate-100'
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-blue-600 bg-blue-50/80 text-blue-950 ring-1 ring-blue-600/20'
+                        : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:border-slate-300'
                     }`}
                   >
-                    <p className="text-[11px] font-black uppercase">{opt.label}</p>
+                    <p className="text-xs font-bold">{opt.label}</p>
                     <p
-                      className={`text-[9px] font-bold mt-0.5 ${
-                        selectedSystem === opt.id ? 'text-slate-300' : 'text-slate-500'
+                      className={`text-[11px] mt-0.5 ${
+                        isSelected ? 'text-blue-700' : 'text-slate-500'
                       }`}
                     >
                       {opt.sub}
                     </p>
                   </button>
-                ))}
-              </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <hr className="border-slate-100" />
+
+          {/* Capital Prepayments */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900">Adelantos de capital (opcional)</h3>
+              <span className="text-xs text-slate-500">
+                {newPrepMonth === 0
+                  ? 'Ingresa un mes ≥ 1 para agregar un adelanto'
+                  : `Configurando adelanto para mes ${newPrepMonth}`}
+              </span>
             </div>
 
-            {/* Adelantos de Capital */}
-            <div
-              className={`border-2 p-4 space-y-3 transition-colors ${
-                newPrepMonth === 0 && prepayments.length === 0
-                  ? 'border-slate-300 bg-slate-100/80'
-                  : 'border-slate-900 bg-slate-50'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p
-                  className={`text-[10px] font-black uppercase tracking-widest ${
-                    newPrepMonth === 0 && prepayments.length === 0
-                      ? 'text-slate-500'
-                      : 'text-slate-900'
-                  }`}
-                >
-                  Adelantos de Capital (Opcional)
-                </p>
-                <span className="text-[9px] font-bold uppercase px-2 py-0.5 border border-slate-300 bg-white text-slate-600">
-                  {newPrepMonth === 0
-                    ? 'Sin adelanto · pon mes ≥ 1 para activar'
-                    : `Activo para mes ${newPrepMonth}`}
+            <div className="grid grid-cols-12 gap-3 items-start">
+              <div className="col-span-4">
+                <input
+                  id="input-prep-month"
+                  type="text"
+                  inputMode="numeric"
+                  value={newPrepMonthInput}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                      .replace(/\D/g, '')
+                      .replace(/^0+(?=\d)/, '')
+                      .slice(0, 3);
+                    setNewPrepMonthInput(raw);
+                    const parsed = parseInt(raw, 10);
+                    if (Number.isNaN(parsed) || parsed <= 0) {
+                      setNewPrepMonth(0);
+                    } else {
+                      setNewPrepMonth(Math.min(termMonths, parsed));
+                    }
+                  }}
+                  onBlur={() => {
+                    const parsed = parseInt(newPrepMonthInput, 10);
+                    if (Number.isNaN(parsed) || parsed <= 0) {
+                      setNewPrepMonth(0);
+                      setNewPrepMonthInput('0');
+                    } else {
+                      const clamped = Math.min(termMonths, parsed);
+                      setNewPrepMonth(clamped);
+                      setNewPrepMonthInput(String(clamped));
+                    }
+                  }}
+                  placeholder="0"
+                  className={`${inputBase} font-mono text-center tabular-nums`}
+                />
+                <span className="text-[11px] text-slate-400 block mt-1">
+                  Mes (0 = sin adelanto)
                 </span>
               </div>
 
-              <div className="grid grid-cols-12 gap-2">
-                <div className="col-span-4">
-                  <input
-                    id="input-prep-month"
-                    type="text"
-                    inputMode="numeric"
-                    value={newPrepMonthInput}
-                    onChange={(e) => {
-                      const raw = e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 3);
-                      setNewPrepMonthInput(raw);
-                      const parsed = parseInt(raw, 10);
-                      if (Number.isNaN(parsed) || parsed <= 0) {
-                        setNewPrepMonth(0);
-                      } else {
-                        setNewPrepMonth(Math.min(termMonths, parsed));
-                      }
-                    }}
-                    onBlur={() => {
-                      const parsed = parseInt(newPrepMonthInput, 10);
-                      if (Number.isNaN(parsed) || parsed <= 0) {
-                        setNewPrepMonth(0);
-                        setNewPrepMonthInput('0');
-                      } else {
-                        const clamped = Math.min(termMonths, parsed);
-                        setNewPrepMonth(clamped);
-                        setNewPrepMonthInput(String(clamped));
-                      }
-                    }}
-                    placeholder="0"
-                    className="w-full text-xs font-black p-2 border-2 border-slate-900 bg-white font-mono text-center"
-                  />
-                  <span className="text-[9px] font-bold text-slate-500">
-                    Mes (0 = sin adelanto)
-                  </span>
-                </div>
-                <div className={`col-span-5 ${newPrepMonth === 0 ? 'opacity-45' : ''}`}>
-                  <input
-                    id="input-prep-amount"
-                    type="text"
-                    inputMode="decimal"
-                    disabled={newPrepMonth === 0}
-                    value={newPrepMonth === 0 ? '' : newPrepAmountInput}
-                    onChange={(e) =>
-                      setNewPrepAmountInput(sanitizeNumericInput(e.target.value))
-                    }
-                    placeholder={newPrepMonth === 0 ? 'Desactivado' : 'Escribe monto'}
-                    className="w-full text-xs font-bold p-2 border-2 border-slate-900 bg-white font-mono disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
-                  />
-                  <span className="text-[9px] font-bold text-slate-500">
-                    Monto manual ({currency})
-                  </span>
-                </div>
-                <div className={`col-span-3 ${newPrepMonth === 0 ? 'opacity-45' : ''}`}>
-                  <button
-                    type="button"
-                    disabled={
-                      newPrepMonth === 0 ||
-                      !(parseFloat(newPrepAmountInput) > 0)
-                    }
-                    onClick={handleAddPrepayment}
-                    className="w-full bg-indigo-600 border-2 border-indigo-600 text-white py-2 text-[10px] font-black uppercase tracking-wider hover:bg-indigo-700 cursor-pointer disabled:bg-slate-400 disabled:border-slate-400 disabled:cursor-not-allowed"
-                  >
-                    + Agregar
-                  </button>
-                </div>
+              <div className={`col-span-5 ${newPrepMonth === 0 ? 'opacity-50' : ''}`}>
+                <input
+                  id="input-prep-amount"
+                  type="text"
+                  inputMode="decimal"
+                  disabled={newPrepMonth === 0}
+                  value={newPrepMonth === 0 ? '' : newPrepAmountInput}
+                  onChange={(e) =>
+                    setNewPrepAmountInput(sanitizeNumericInput(e.target.value))
+                  }
+                  placeholder={newPrepMonth === 0 ? 'Desactivado' : 'Monto a adelantar'}
+                  className={`${inputBase} font-mono tabular-nums disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed`}
+                />
+                <span className="text-[11px] text-slate-400 block mt-1">
+                  Monto ({currency})
+                </span>
               </div>
 
-              {prepayments.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {prepayments
-                    .slice()
-                    .sort((a, b) => a.month - b.month)
-                    .map((p) => (
-                      <span
-                        key={p.id}
-                        className="inline-flex items-center gap-1.5 bg-white border-2 border-slate-900 px-2.5 py-1 text-[10px] font-black"
-                      >
-                        Mes {p.month}: {formatMoney(p.amount, currency)}
-                        <button
-                          type="button"
-                          onClick={() => handleRemovePrepayment(p.id)}
-                          className="text-red-600 hover:text-red-800 cursor-pointer font-black"
-                          title="Quitar adelanto"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                </div>
-              )}
+              <div className={`col-span-3 ${newPrepMonth === 0 ? 'opacity-50' : ''}`}>
+                <button
+                  type="button"
+                  disabled={
+                    newPrepMonth === 0 || !(parseFloat(newPrepAmountInput) > 0)
+                  }
+                  onClick={handleAddPrepayment}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed whitespace-nowrap"
+                >
+                  + Agregar
+                </button>
+              </div>
             </div>
 
-            {/* Reglas de Retraso */}
-            <div className="border-2 border-slate-900 bg-amber-50 p-4 space-y-3">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-900">
-                Reglas en Caso de Retraso
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div>
-                  <label className="text-[9px] font-black uppercase text-slate-600 block mb-1">
-                    Días gracia
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={30}
-                    value={graceDays}
-                    onChange={(e) => setGraceDays(Number(e.target.value))}
-                    className="w-full text-xs font-bold p-2 border-2 border-slate-900 bg-white font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[9px] font-black uppercase text-slate-600 block mb-1">
-                    Tipo Mora
-                  </label>
-                  <select
-                    value={lateFeeType}
-                    onChange={(e) => setLateFeeType(e.target.value as LateFeeType)}
-                    className="w-full text-[11px] font-bold p-2 border-2 border-slate-900 bg-white"
-                  >
-                    <option value="NINGUNA">Ninguna</option>
-                    <option value="PORCENTAJE_DIARIO">% Diario</option>
-                    <option value="PORCENTAJE_MENSUAL">% Mensual</option>
-                    <option value="MONTO_FIJO">Monto Fijo</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[9px] font-black uppercase text-slate-600 block mb-1">
-                    Valor Mora
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.1}
-                    value={lateFeeValue}
-                    onChange={(e) => setLateFeeValue(Number(e.target.value))}
-                    disabled={lateFeeType === 'NINGUNA'}
-                    className="w-full text-xs font-bold p-2 border-2 border-slate-900 bg-white font-mono disabled:opacity-50"
-                  />
-                </div>
-                <div>
-                  <label className="text-[9px] font-black uppercase text-slate-600 block mb-1">
-                    Si solo paga interés
-                  </label>
-                  <select
-                    value={delayPolicy}
-                    onChange={(e) => setDelayPolicy(e.target.value as DelayPolicy)}
-                    className="w-full text-[11px] font-bold p-2 border-2 border-slate-900 bg-white"
-                  >
-                    <option value="EXTENDER_PLAZO">Extiende plazo</option>
-                    <option value="MANTENER_PLAZO">Mantiene plazo</option>
-                  </select>
-                </div>
+            {prepayments.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {prepayments
+                  .slice()
+                  .sort((a, b) => a.month - b.month)
+                  .map((p) => (
+                    <div
+                      key={p.id}
+                      className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                    >
+                      <span className="tabular-nums">
+                        Mes {p.month}: {formatMoney(p.amount, currency)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePrepayment(p.id)}
+                        className="text-emerald-700 hover:text-rose-600 cursor-pointer leading-none text-base"
+                        title="Quitar adelanto"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                <div>
-                  <label className="text-[9px] font-black uppercase text-orange-900 block mb-1">
-                    Interés faltante parcial (%/mes)
+            )}
+          </div>
+
+          <hr className="border-slate-100" />
+
+          {/* Delay & Late Fee Rules */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-bold text-slate-900">Reglas en caso de retraso</h3>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="text-xs font-medium text-slate-600 block mb-1.5">
+                  Días de gracia
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={30}
+                  value={graceDays}
+                  onChange={(e) => setGraceDays(Number(e.target.value))}
+                  className={`${inputBase} font-mono tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-600 block mb-1.5">
+                  Tipo de mora
+                </label>
+                <select
+                  value={lateFeeType}
+                  onChange={(e) => setLateFeeType(e.target.value as LateFeeType)}
+                  className={inputBase}
+                >
+                  <option value="NINGUNA">Ninguna</option>
+                  <option value="PORCENTAJE_DIARIO">% Diario</option>
+                  <option value="PORCENTAJE_MENSUAL">% Mensual</option>
+                  <option value="MONTO_FIJO">Monto fijo</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-600 block mb-1.5">
+                  Valor mora
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={lateFeeValue}
+                  onChange={(e) => setLateFeeValue(Number(e.target.value))}
+                  disabled={lateFeeType === 'NINGUNA'}
+                  className={`${inputBase} font-mono tabular-nums disabled:opacity-50`}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-600 block mb-1.5">
+                  Si solo paga interés
+                </label>
+                <select
+                  value={delayPolicy}
+                  onChange={(e) => setDelayPolicy(e.target.value as DelayPolicy)}
+                  className={inputBase}
+                >
+                  <option value="EXTENDER_PLAZO">Extiende plazo</option>
+                  <option value="MANTENER_PLAZO">Mantiene plazo</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label className="text-xs font-medium text-amber-800 block mb-1.5">
+                  Interés faltante parcial (%/mes)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  value={shortfallRateMonthly}
+                  onChange={(e) => setShortfallRateMonthly(Number(e.target.value))}
+                  className={`${inputBase} font-mono font-semibold text-amber-800 border-amber-200 focus:border-amber-500 focus:ring-amber-500/15 tabular-nums`}
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Diferente a la tasa original ({rate}%). Se traslada al cierre si pasa el mes.
+                </p>
+              </div>
+
+              <div className="flex flex-col justify-center">
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-medium text-slate-700">
+                    Simular retraso adicional
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.5}
-                    value={shortfallRateMonthly}
-                    onChange={(e) => setShortfallRateMonthly(Number(e.target.value))}
-                    className="w-full text-xs font-black p-2 border-2 border-orange-900 bg-white font-mono text-orange-900"
-                  />
-                  <span className="text-[9px] font-bold text-slate-600">
-                    Diferente a la tasa mensual original ({rate}%). Se traslada al cierre si pasa el mes.
+                  <span className="text-xs font-semibold text-blue-700 tabular-nums">
+                    {simulatedDelayMonths} {simulatedDelayMonths === 1 ? 'mes' : 'meses'}
                   </span>
                 </div>
-                <div className="flex flex-col justify-center gap-1">
-                  <label className="text-[10px] font-black uppercase text-slate-700">
-                    Simular retraso adicional: <span className="text-amber-900">{simulatedDelayMonths} {simulatedDelayMonths === 1 ? 'mes' : 'meses'}</span>
-                  </label>
-                  <input
-                    type="range"
-                    min={0}
-                    max={6}
-                    value={simulatedDelayMonths}
-                    onChange={(e) => setSimulatedDelayMonths(Number(e.target.value))}
-                    className="w-full accent-slate-900 cursor-pointer"
-                  />
+                <input
+                  type="range"
+                  min={0}
+                  max={6}
+                  value={simulatedDelayMonths}
+                  onChange={(e) => setSimulatedDelayMonths(Number(e.target.value))}
+                  className="w-full accent-blue-600 cursor-pointer"
+                />
+                <div className="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
+                  <span>0m</span>
+                  <span>3m</span>
+                  <span>6m</span>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Right Summary Sidebar (5 cols) */}
-          <div className="lg:col-span-5 bg-slate-900 text-white border-2 border-slate-900 p-5 flex flex-col justify-between">
-            <div className="space-y-4">
-              <div>
-                <span className="text-[10px] font-black text-amber-300 uppercase tracking-widest block">
-                  Resumen — {activeScenario.label}
-                </span>
-                <p className="text-[11px] text-slate-400 font-bold mt-1">
-                  {getAnnualEquivalentLabel(terms)}
-                </p>
-              </div>
-
-              <div className="border-t border-b border-slate-700 py-3">
-                <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest">
-                  Total a Devolver
-                </p>
-                <p className="text-3xl font-black text-white mt-0.5 font-mono">
-                  {formatMoney(activeScenario.totalToPay, currency)}
-                </p>
-                <p className="text-[11px] text-slate-300 mt-1">
-                  1ra cuota: <span className="font-black text-indigo-300">{formatMoney(activeScenario.monthlyPaymentFirst, currency)}</span>
-                  {' '}• Última: <span className="font-black text-indigo-300">{formatMoney(activeScenario.monthlyPaymentLast, currency)}</span>
-                </p>
-              </div>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-slate-400 font-bold uppercase text-[10px]">Capital Total</span>
-                  <span className="font-mono font-black">{formatMoney(activeScenario.totalCapital, currency)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400 font-bold uppercase text-[10px]">Interés Total</span>
-                  <span className="font-mono font-black text-emerald-400">
-                    {formatMoney(activeScenario.totalInterest, currency)}
-                  </span>
-                </div>
-                {activeScenario.totalInsurance > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-400 font-bold uppercase text-[10px]">Seguros/Cargos</span>
-                    <span className="font-mono font-black">{formatMoney(activeScenario.totalInsurance, currency)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-slate-400 font-bold uppercase text-[10px]">Plazo Efectivo</span>
-                  <span className="font-black">{activeScenario.effectiveMonths} meses</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400 font-bold uppercase text-[10px]">Ahorro vs Solo Interés</span>
-                  <span className="font-mono font-black text-amber-300">
-                    {formatMoney(activeScenario.interestSavingsVsBullet, currency)}
-                  </span>
-                </div>
-              </div>
+        {/* Right Summary Sticky Card (5 cols) */}
+        <div className="lg:col-span-5 lg:sticky lg:top-24 bg-slate-900 text-white rounded-2xl p-6 shadow-[0_12px_32px_rgba(15,23,42,0.14)] flex flex-col justify-between space-y-6">
+          <div className="space-y-5">
+            <div>
+              <p className="text-xs font-medium text-blue-300">
+                Resumen del escenario · {activeScenario.label}
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                {getAnnualEquivalentLabel(terms)}
+              </p>
             </div>
 
-            <div className="mt-6 space-y-2">
-              {versionNotice && (
-                <div className="bg-emerald-950 border border-emerald-400 text-emerald-200 px-3 py-2 text-[10px] font-bold">
-                  {versionNotice}
+            <div className="py-5 border-y border-white/10">
+              <p className="text-xs font-medium text-slate-400">Total a devolver</p>
+              <p className="text-3xl sm:text-4xl font-bold text-white mt-1 font-mono tabular-nums tracking-tight">
+                {formatMoney(activeScenario.totalToPay, currency)}
+              </p>
+              <p className="text-xs text-slate-300 mt-2.5 tabular-nums">
+                1ra cuota:{' '}
+                <span className="font-semibold text-blue-300">
+                  {formatMoney(activeScenario.monthlyPaymentFirst, currency)}
+                </span>{' '}
+                · Última:{' '}
+                <span className="font-semibold text-blue-300">
+                  {formatMoney(activeScenario.monthlyPaymentLast, currency)}
+                </span>
+              </p>
+            </div>
+
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-400 text-xs">Capital total</span>
+                <span className="font-mono font-semibold tabular-nums">
+                  {formatMoney(activeScenario.totalCapital, currency)}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-400 text-xs">Interés total</span>
+                <span className="font-mono font-semibold text-emerald-400 tabular-nums">
+                  {formatMoney(activeScenario.totalInterest, currency)}
+                </span>
+              </div>
+              {activeScenario.totalInsurance > 0 && (
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-400 text-xs">Seguros y cargos</span>
+                  <span className="font-mono font-semibold tabular-nums">
+                    {formatMoney(activeScenario.totalInsurance, currency)}
+                  </span>
                 </div>
               )}
-              <button
-                type="button"
-                onClick={handleSaveVersionOnly}
-                id="btn-save-simulation-version"
-                className="w-full bg-amber-300 border-2 border-amber-200 text-slate-900 py-2.5 text-xs font-black uppercase tracking-widest hover:bg-amber-200 transition-all cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span className="material-symbols-outlined text-[18px]">create_new_folder</span>
-                GUARDAR VERSIÓN v{nextVersionNumber}
-              </button>
-              <button
-                onClick={handleSaveAsLoan}
-                id="btn-add-loan-calculator"
-                className="w-full bg-indigo-600 border-2 border-indigo-500 text-white py-3 text-xs font-black uppercase tracking-widest hover:bg-indigo-700 transition-all cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span className="material-symbols-outlined text-[18px]">add_circle</span>
-                GUARDAR COMO MI CRÉDITO
-              </button>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-400 text-xs">Plazo efectivo</span>
+                <span className="font-semibold tabular-nums">
+                  {activeScenario.effectiveMonths} meses
+                </span>
+              </div>
+              <div className="flex justify-between items-center pt-2 border-t border-white/10">
+                <span className="text-slate-300 text-xs font-medium">
+                  Ahorro vs Solo interés
+                </span>
+                <span className="font-mono font-bold text-amber-300 tabular-nums">
+                  {formatMoney(activeScenario.interestSavingsVsBullet, currency)}
+                </span>
+              </div>
             </div>
+          </div>
+
+          <div className="space-y-2.5 pt-2">
+            {versionNotice && (
+              <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 px-3.5 py-2.5 text-xs font-medium">
+                {versionNotice}
+              </div>
+            )}
+
+            <button
+              onClick={handleSaveAsLoan}
+              id="btn-add-loan-calculator"
+              className="w-full bg-blue-600 hover:bg-blue-500 text-white py-3 px-4 rounded-xl text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+            >
+              <span className="material-symbols-outlined text-[19px]">add_circle</span>
+              Guardar como mi crédito
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSaveVersionOnly}
+              id="btn-save-simulation-version"
+              className="w-full bg-white/10 hover:bg-white/15 text-white border border-white/15 py-2.5 px-4 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px]">create_new_folder</span>
+              Guardar versión v{nextVersionNumber}
+            </button>
           </div>
         </div>
       </div>
 
-      {/* LA RESULTA: Scenario Comparison Table */}
-      <div className="bg-white border-2 border-slate-900 p-5">
-        <div className="mb-4">
-          <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight">
-            La Resulta — Comparación de Escenarios
+      {/* Scenario Comparison Table */}
+      <section className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-100">
+          <h3 className="text-base font-bold text-slate-900">
+            Comparación de escenarios
           </h3>
-          <p className="text-xs font-bold text-slate-500">
-            Haz clic en cualquier escenario para marcarlo y ver su cronograma detallado abajo.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Selecciona cualquier fila para inspeccionar su cronograma detallado abajo.
           </p>
         </div>
 
-        <div className="overflow-x-auto border-2 border-slate-900">
-          <table className="w-full text-left border-collapse min-w-[720px] text-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[740px] text-sm">
             <thead>
-              <tr className="bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">
-                <th className="p-3 w-20 text-center">Ver</th>
-                <th className="p-3">Escenario</th>
-                <th className="p-3">Meses</th>
-                <th className="p-3">1ra Cuota</th>
-                <th className="p-3">Última Cuota</th>
-                <th className="p-3">Interés Total</th>
-                <th className="p-3">Total a Pagar</th>
-                <th className="p-3">vs Solo Interés</th>
+              <tr className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-semibold text-slate-500">
+                <th className="py-3 px-4 w-24 text-center">Selección</th>
+                <th className="py-3 px-4">Escenario</th>
+                <th className="py-3 px-4 text-right">Meses</th>
+                <th className="py-3 px-4 text-right">1ra cuota</th>
+                <th className="py-3 px-4 text-right">Última cuota</th>
+                <th className="py-3 px-4 text-right">Interés total</th>
+                <th className="py-3 px-4 text-right">Total a pagar</th>
+                <th className="py-3 px-4 text-right">vs Solo interés</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-100">
               {scenarios.map((sc) => {
                 const isDelay = sc.id === 'delay';
                 const isActive = sc.id === activeScenario.id;
@@ -1048,48 +1084,54 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                     className={`cursor-pointer transition-colors ${
                       isActive
                         ? isDelay
-                          ? 'bg-amber-200/80 ring-2 ring-inset ring-amber-900'
-                          : 'bg-indigo-100/80 ring-2 ring-inset ring-indigo-900'
+                          ? 'bg-amber-50/90'
+                          : 'bg-blue-50/70'
                         : isDelay
-                        ? 'bg-amber-50/70 hover:bg-amber-100/70'
+                        ? 'bg-amber-50/30 hover:bg-amber-50/60'
                         : 'hover:bg-slate-50'
                     }`}
                   >
-                    <td className="p-3 text-center">
+                    <td className="py-3.5 px-4 text-center">
                       <span
-                        className={`inline-flex items-center justify-center px-2 py-0.5 border-2 text-[9px] font-black uppercase ${
+                        className={`inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-semibold ${
                           isActive
-                            ? 'bg-slate-900 text-amber-300 border-slate-900'
-                            : 'bg-white text-slate-500 border-slate-300'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-slate-100 text-slate-600'
                         }`}
                       >
                         {isActive ? 'Activo' : 'Elegir'}
                       </span>
                     </td>
-                    <td className="p-3">
-                      <p className="font-black text-slate-900 uppercase text-[11px]">{sc.label}</p>
-                      <p className="text-[10px] text-slate-500 font-medium">{sc.description}</p>
+                    <td className="py-3.5 px-4">
+                      <p className="font-semibold text-slate-900">{sc.label}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">{sc.description}</p>
                     </td>
-                    <td className="p-3 font-black">{sc.effectiveMonths}</td>
-                    <td className="p-3 font-mono font-bold">{formatMoney(sc.monthlyPaymentFirst, currency)}</td>
-                    <td className="p-3 font-mono font-bold">{formatMoney(sc.monthlyPaymentLast, currency)}</td>
-                    <td className="p-3 font-mono font-black text-emerald-700">
+                    <td className="py-3.5 px-4 text-right font-semibold text-slate-800 tabular-nums">
+                      {sc.effectiveMonths}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono text-xs font-medium text-slate-700 tabular-nums">
+                      {formatMoney(sc.monthlyPaymentFirst, currency)}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono text-xs font-medium text-slate-700 tabular-nums">
+                      {formatMoney(sc.monthlyPaymentLast, currency)}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono text-xs font-semibold text-emerald-700 tabular-nums">
                       {formatMoney(sc.totalInterest, currency)}
                     </td>
-                    <td className="p-3 font-mono font-black text-slate-900">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs font-bold text-slate-900 tabular-nums">
                       {formatMoney(sc.totalToPay, currency)}
                     </td>
-                    <td className="p-3 font-mono font-black">
+                    <td className="py-3.5 px-4 text-right font-mono text-xs font-semibold tabular-nums">
                       {sc.interestSavingsVsBullet > 0.01 ? (
                         <span className="text-emerald-700">
                           Ahorras {formatMoney(sc.interestSavingsVsBullet, currency)}
                         </span>
                       ) : sc.interestSavingsVsBullet < -0.01 ? (
-                        <span className="text-red-600">
+                        <span className="text-rose-600">
                           +{formatMoney(Math.abs(sc.interestSavingsVsBullet), currency)} extra
                         </span>
                       ) : (
-                        <span className="text-slate-400">Referencia</span>
+                        <span className="text-slate-400 font-sans font-medium">Referencia</span>
                       )}
                     </td>
                   </tr>
@@ -1098,87 +1140,109 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* Projected Schedule Table */}
-      <div className="bg-white border-2 border-slate-900 p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+      <section className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight">
-              Cronograma Proyectado — {activeScenario.label} ({activeScenario.cuotas.length}{' '}
-              {activeScenario.cuotas.length === 1 ? 'Pago' : 'Pagos'} {ratePeriod.toLowerCase()})
+            <h3 className="text-base font-bold text-slate-900">
+              Cronograma proyectado · {activeScenario.label}
             </h3>
-            <p className="text-[11px] font-bold text-slate-500">
-              {activeScenario.description}
+            <p className="text-xs text-slate-500 mt-0.5">
+              {activeScenario.cuotas.length}{' '}
+              {activeScenario.cuotas.length === 1 ? 'pago' : 'pagos'} ({ratePeriod.toLowerCase()}) · {activeScenario.description}
             </p>
           </div>
           {prepayments.length > 0 && (
-            <span className="text-[10px] font-black uppercase px-2.5 py-1 bg-emerald-100 border-2 border-emerald-900 text-emerald-900">
+            <span className="text-xs font-semibold text-emerald-700">
               Incluye {prepayments.length} adelanto(s) de capital
             </span>
           )}
         </div>
 
-        <div className="max-h-80 overflow-auto border-2 border-slate-900">
-          <table className="w-full text-left border-collapse text-xs min-w-[700px]">
-            <thead className="bg-slate-900 text-white sticky top-0 text-[10px] font-black uppercase tracking-widest">
+        <div className="max-h-96 overflow-auto">
+          <table className="w-full text-left border-collapse text-sm min-w-[740px]">
+            <thead className="bg-slate-50 border-b border-slate-200/80 sticky top-0 text-xs font-semibold text-slate-500">
               <tr>
-                <th className="p-2.5">Pago</th>
-                <th className="p-2.5">Fecha</th>
-                <th className="p-2.5">Saldo Ini.</th>
-                <th className="p-2.5">Interés</th>
-                <th className="p-2.5">Capital</th>
-                <th className="p-2.5">Adelanto</th>
-                <th className="p-2.5">Cuota Total</th>
-                <th className="p-2.5">Saldo Final</th>
+                <th className="py-3 px-4">Pago</th>
+                <th className="py-3 px-4">Fecha</th>
+                <th className="py-3 px-4 text-right">Saldo inicial</th>
+                <th className="py-3 px-4 text-right">Interés</th>
+                <th className="py-3 px-4 text-right">Capital</th>
+                <th className="py-3 px-4 text-right">Adelanto</th>
+                <th className="py-3 px-4 text-right">Cuota total</th>
+                <th className="py-3 px-4 text-right">Saldo final</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-100">
               {activeScenario.cuotas.map((c) => (
                 <tr
                   key={c.number}
-                  className={
+                  className={`transition-colors ${
                     c.isExtension
-                      ? 'bg-amber-50/80'
+                      ? 'bg-amber-50/60'
                       : c.prepayment
-                      ? 'bg-emerald-50/70'
+                      ? 'bg-emerald-50/60'
                       : c.status === 'SOLO_INTERES'
-                      ? 'bg-indigo-50/50'
-                      : 'hover:bg-slate-50'
-                  }
+                      ? 'bg-blue-50/40'
+                      : 'hover:bg-slate-50/80'
+                  }`}
                 >
-                  <td className="p-2.5 font-black text-slate-900">
-                    {c.number}
+                  <td className="py-3 px-4 font-semibold text-slate-900 tabular-nums">
+                    #{c.number}
                     {ratePeriod !== 'MENSUAL' && c.note && (
-                      <span className="block text-[9px] font-bold text-slate-500">
-                        {c.note.replace(/^Suma \d+ cuotas? mensuale?s? \(/, '').replace(/\).*$/, '')}
+                      <span className="block text-[11px] font-normal text-slate-500">
+                        {c.note
+                          .replace(/^Suma \d+ cuotas? mensuale?s? \(/, '')
+                          .replace(/\).*$/, '')}
                       </span>
                     )}
                   </td>
-                  <td className="p-2.5 font-bold text-slate-700">{c.dueDate}</td>
-                  <td className="p-2.5 font-mono text-slate-600">{formatMoney(c.balanceBefore || 0, currency)}</td>
-                  <td className="p-2.5 font-mono font-bold text-emerald-700">{formatMoney(c.interest, currency)}</td>
-                  <td className="p-2.5 font-mono font-bold text-slate-900">{formatMoney(c.capital - (c.prepayment || 0), currency)}</td>
-                  <td className="p-2.5 font-mono font-black text-indigo-700">
+                  <td className="py-3 px-4 text-slate-700 font-medium">{c.dueDate}</td>
+                  <td className="py-3 px-4 text-right font-mono text-xs text-slate-500 tabular-nums">
+                    {formatMoney(c.balanceBefore || 0, currency)}
+                  </td>
+                  <td className="py-3 px-4 text-right font-mono text-xs font-semibold text-emerald-700 tabular-nums">
+                    {formatMoney(c.interest, currency)}
+                  </td>
+                  <td className="py-3 px-4 text-right font-mono text-xs font-medium text-slate-800 tabular-nums">
+                    {formatMoney(c.capital - (c.prepayment || 0), currency)}
+                  </td>
+                  <td className="py-3 px-4 text-right font-mono text-xs font-semibold text-blue-600 tabular-nums">
                     {c.prepayment ? formatMoney(c.prepayment, currency) : '—'}
                   </td>
-                  <td className="p-2.5 font-mono font-black text-slate-900">{formatMoney(c.amount, currency)}</td>
-                  <td className="p-2.5 font-mono font-bold text-slate-600">{formatMoney(c.balanceAfter || 0, currency)}</td>
+                  <td className="py-3 px-4 text-right font-mono text-xs font-bold text-slate-900 tabular-nums">
+                    {formatMoney(c.amount, currency)}
+                  </td>
+                  <td className="py-3 px-4 text-right font-mono text-xs text-slate-600 tabular-nums">
+                    {formatMoney(c.balanceAfter || 0, currency)}
+                  </td>
                 </tr>
               ))}
             </tbody>
-            <tfoot className="bg-slate-100 border-t-2 border-slate-900 font-black text-xs">
+            <tfoot className="bg-slate-50 border-t border-slate-200 font-semibold text-xs">
               <tr>
-                <td colSpan={3} className="p-2.5 uppercase">Totales</td>
-                <td className="p-2.5 font-mono text-emerald-800">{formatMoney(activeScenario.totalInterest, currency)}</td>
-                <td className="p-2.5 font-mono" colSpan={2}>{formatMoney(activeScenario.totalCapital, currency)}</td>
-                <td className="p-2.5 font-mono text-slate-900">{formatMoney(activeScenario.totalToPay, currency)}</td>
-                <td className="p-2.5 font-mono">{formatMoney(0, currency)}</td>
+                <td colSpan={3} className="py-3 px-4 text-slate-700">
+                  Totales
+                </td>
+                <td className="py-3 px-4 text-right font-mono text-emerald-700 tabular-nums">
+                  {formatMoney(activeScenario.totalInterest, currency)}
+                </td>
+                <td className="py-3 px-4 text-right font-mono text-slate-900 tabular-nums" colSpan={2}>
+                  {formatMoney(activeScenario.totalCapital, currency)}
+                </td>
+                <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 tabular-nums">
+                  {formatMoney(activeScenario.totalToPay, currency)}
+                </td>
+                <td className="py-3 px-4 text-right font-mono text-slate-500 tabular-nums">
+                  {formatMoney(0, currency)}
+                </td>
               </tr>
             </tfoot>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* Virtual Folders & Immutable Versions per Person */}
       <SimulationFoldersPanel

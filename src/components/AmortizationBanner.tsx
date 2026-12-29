@@ -10,36 +10,39 @@ export const AmortizationBanner: React.FC<AmortizationBannerProps> = ({
   onSimulate,
 }) => {
   return (
-    <section className="mt-8 mb-6">
-      <div className="bg-white p-6 border-2 border-slate-900 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="flex-1">
-          <h4 className="text-lg font-black text-slate-900 uppercase tracking-tight mb-1">
-            ¿Sabías que puedes adelantar cuotas?
-          </h4>
-          <p className="text-xs font-bold text-slate-400 leading-relaxed">
-            Realizar pagos extraordinarios reduce el capital total y los intereses generados en
-            las cuotas futuras de tu crédito automotriz.
-          </p>
+    <section>
+      <div className="bg-blue-50/70 border border-blue-200/70 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="flex items-start gap-4 flex-1">
+          <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[20px]">savings</span>
+          </div>
+          <div>
+            <h4 className="text-base font-bold text-slate-900">
+              ¿Sabías que puedes adelantar cuotas?
+            </h4>
+            <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+              Realizar pagos extraordinarios reduce el capital pendiente y disminuye los intereses de las cuotas futuras.
+            </p>
+          </div>
         </div>
 
-        <div className="flex gap-3 w-full md:w-auto">
+        <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0">
           <button
             onClick={onMoreInfo}
             id="btn-more-info-banner"
-            className="flex-1 md:flex-none border-2 border-slate-900 text-slate-900 px-5 py-3 text-[10px] font-black uppercase tracking-widest hover:bg-slate-900 hover:text-white transition-all cursor-pointer text-center"
+            className="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
-            MÁS INFO
+            Más información
           </button>
           <button
             onClick={onSimulate}
             id="btn-simulate-banner"
-            className="flex-1 md:flex-none border-2 border-slate-900 bg-slate-900 text-white px-5 py-3 text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 hover:border-indigo-600 transition-all cursor-pointer text-center"
+            className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
           >
-            SIMULAR PAGO
+            Simular adelanto
           </button>
         </div>
       </div>
     </section>
   );
 };
-

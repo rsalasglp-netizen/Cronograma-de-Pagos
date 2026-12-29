@@ -35,186 +35,180 @@ export const SimulationFoldersPanel: React.FC<SimulationFoldersPanelProps> = ({
     });
 
   return (
-    <div className="bg-white border-2 border-slate-900 p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-slate-900 pb-3">
+    <section className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+      <div className="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 bg-indigo-100 border border-indigo-900 text-indigo-950 inline-block mb-1">
-            Control de Versiones
-          </span>
-          <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight">
-            Carpetas de Simulaciones por Persona
+          <p className="text-xs font-medium text-blue-600">Control de versiones</p>
+          <h3 className="text-base font-bold text-slate-900 mt-0.5">
+            Carpetas de simulaciones por persona
           </h3>
-          <p className="text-xs font-bold text-slate-500">
-            Cada simulación se guarda como una versión inmutable (`v1`, `v2`, ...) dentro de la carpeta con el nombre de la persona.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Cada simulación se guarda como una versión inmutable (v1, v2, …) dentro de la carpeta del cliente.
           </p>
         </div>
-        <span className="text-[10px] font-black uppercase px-2.5 py-1 border-2 border-slate-900 bg-slate-100 self-start sm:self-auto">
+        <span className="text-xs font-medium text-slate-500 whitespace-nowrap">
           {folders.length} {folders.length === 1 ? 'carpeta' : 'carpetas'}
         </span>
       </div>
 
-      {folders.length === 0 ? (
-        <div className="border-2 border-dashed border-slate-300 py-8 text-center space-y-1">
-          <span className="material-symbols-outlined text-[40px] text-slate-300">
-            folder_open
-          </span>
-          <p className="text-xs font-black uppercase text-slate-700">
-            Aún no hay carpetas de simulaciones
-          </p>
-          <p className="text-[11px] font-bold text-slate-500">
-            Ingresa el nombre de la persona y pulsa <strong>GUARDAR VERSIÓN</strong> o <strong>GUARDAR COMO MI CRÉDITO</strong>.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-          {/* Folders List */}
-          <div className="md:col-span-4 space-y-2">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
-              Carpetas
+      <div className="p-6">
+        {folders.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 py-10 px-4 text-center space-y-2">
+            <span className="material-symbols-outlined text-[36px] text-slate-300 block">
+              folder_open
+            </span>
+            <p className="text-sm font-semibold text-slate-700">
+              Aún no hay carpetas guardadas
             </p>
-            <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-              {folders.map((folder) => {
-                const isSelected = activeFolder?.folderKey === folder.folderKey;
-                return (
-                  <button
-                    key={folder.folderKey}
-                    type="button"
-                    onClick={() => onSelectFolder(folder.folderKey)}
-                    className={`w-full p-3 border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                      isSelected
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-slate-50 text-slate-900 border-slate-300 hover:border-slate-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`material-symbols-outlined text-[20px] shrink-0 ${
-                          isSelected ? 'text-amber-300' : 'text-amber-600'
-                        }`}
-                      >
-                        folder
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-black uppercase truncate">
-                          {folder.personName}
-                        </p>
-                        <p
-                          className={`text-[9px] font-bold truncate ${
-                            isSelected ? 'text-slate-300' : 'text-slate-500'
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Escribe el nombre de la persona arriba y pulsa <span className="font-semibold text-slate-700">Guardar versión</span> o <span className="font-semibold text-slate-700">Guardar como mi crédito</span> para archivar tu primera simulación.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+            {/* Folders List */}
+            <div className="md:col-span-4 space-y-2">
+              <p className="text-xs font-semibold text-slate-500 px-1">Carpetas</p>
+              <div className="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+                {folders.map((folder) => {
+                  const isSelected = activeFolder?.folderKey === folder.folderKey;
+                  return (
+                    <button
+                      key={folder.folderKey}
+                      type="button"
+                      onClick={() => onSelectFolder(folder.folderKey)}
+                      className={`w-full p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
+                        isSelected
+                          ? 'bg-blue-50/80 border-blue-200 text-blue-950'
+                          : 'bg-white border-slate-200/80 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`material-symbols-outlined text-[20px] shrink-0 ${
+                            isSelected ? 'text-blue-600' : 'text-amber-500'
                           }`}
                         >
-                          {folder.versions.length}{' '}
-                          {folder.versions.length === 1 ? 'versión' : 'versiones'}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="material-symbols-outlined text-[16px] shrink-0">
-                      chevron_right
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Versions Inside Selected Folder */}
-          <div className="md:col-span-8 space-y-2">
-            {activeFolder && (
-              <>
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
-                    /{activeFolder.personName} — Historial de versiones
-                  </p>
-                </div>
-                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                  {activeFolder.versions.map((ver) => (
-                    <div
-                      key={ver.id}
-                      className="border-2 border-slate-900 bg-slate-50 p-3 space-y-2"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-slate-900 text-amber-300 font-mono">
-                              {ver.versionLabel}
-                            </span>
-                            <h4 className="text-xs font-black text-slate-900 uppercase">
-                              {ver.title}
-                            </h4>
-                          </div>
-                          <p className="text-[10px] font-bold text-slate-500 mt-0.5">
-                            {formatDate(ver.createdAt)} • por {ver.createdByEmail}
+                          folder
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold truncate text-slate-900">
+                            {folder.personName}
+                          </p>
+                          <p className="text-[11px] text-slate-500 truncate">
+                            {folder.versions.length}{' '}
+                            {folder.versions.length === 1 ? 'versión' : 'versiones'}
                           </p>
                         </div>
-                        <span className="text-xs font-mono font-black text-slate-900">
-                          {formatMoney(ver.summary.totalToPay, ver.summary.currency)}
-                        </span>
                       </div>
+                      <span className="material-symbols-outlined text-[18px] text-slate-400 shrink-0">
+                        chevron_right
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-bold text-slate-700 border-t border-slate-200 pt-2">
-                        <span>
-                          Capital:{' '}
-                          <strong className="font-mono">
-                            {formatMoney(ver.summary.principal, ver.summary.currency)}
-                          </strong>
-                        </span>
-                        <span>
-                          Tasa: <strong>{ver.summary.rate}% {ver.summary.ratePeriod.toLowerCase()}</strong>
-                        </span>
-                        <span>
-                          Faltante: <strong className="text-orange-800">{ver.summary.shortfallRateMonthly}%/m</strong>
-                        </span>
-                        <span>
-                          Plazo: <strong>{ver.summary.effectiveMonths}m</strong>
-                        </span>
-                        <span>
-                          Interés:{' '}
-                          <strong className="font-mono text-emerald-700">
-                            {formatMoney(ver.summary.totalInterest, ver.summary.currency)}
-                          </strong>
-                        </span>
-                      </div>
+            {/* Versions Inside Selected Folder */}
+            <div className="md:col-span-8 space-y-2.5">
+              {activeFolder && (
+                <>
+                  <p className="text-xs font-semibold text-slate-500 px-1">
+                    {activeFolder.personName} · Historial de versiones
+                  </p>
+                  <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-white max-h-80 overflow-y-auto">
+                    {activeFolder.versions.map((ver) => (
+                      <div key={ver.id} className="p-4 space-y-3 hover:bg-slate-50/50 transition-colors">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-mono font-bold text-blue-600">
+                                {ver.versionLabel}
+                              </span>
+                              <span className="text-slate-300" aria-hidden="true">·</span>
+                              <h4 className="text-sm font-semibold text-slate-900">
+                                {ver.title}
+                              </h4>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              {formatDate(ver.createdAt)} · por {ver.createdByEmail}
+                            </p>
+                          </div>
+                          <span className="text-sm font-mono font-bold text-slate-900 tabular-nums">
+                            {formatMoney(ver.summary.totalToPay, ver.summary.currency)}
+                          </span>
+                        </div>
 
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => onLoadVersion(ver)}
-                          className="px-2.5 py-1 border-2 border-slate-900 bg-white hover:bg-slate-900 hover:text-white text-[10px] font-black uppercase cursor-pointer flex items-center gap-1"
-                        >
-                          <span className="material-symbols-outlined text-[14px]">
-                            restore
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                          <span>
+                            Capital:{' '}
+                            <strong className="font-mono text-slate-800 tabular-nums">
+                              {formatMoney(ver.summary.principal, ver.summary.currency)}
+                            </strong>
                           </span>
-                          Cargar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onExportVersion(ver)}
-                          className="px-2.5 py-1 border-2 border-indigo-900 bg-indigo-50 text-indigo-900 hover:bg-indigo-600 hover:text-white text-[10px] font-black uppercase cursor-pointer flex items-center gap-1"
-                        >
-                          <span className="material-symbols-outlined text-[14px]">
-                            create_new_folder
+                          <span>
+                            Tasa:{' '}
+                            <strong className="text-slate-800">
+                              {ver.summary.rate}% {ver.summary.ratePeriod.toLowerCase()}
+                            </strong>
                           </span>
-                          Guardar en carpeta PC
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteVersion(activeFolder.folderKey, ver.id)}
-                          className="px-2 py-1 border-2 border-slate-300 bg-white text-red-700 hover:border-red-700 hover:bg-red-50 text-[10px] font-black uppercase cursor-pointer ml-auto"
-                          title="Eliminar esta versión"
-                        >
-                          <span className="material-symbols-outlined text-[14px] block">
-                            delete
+                          <span>
+                            Faltante:{' '}
+                            <strong className="text-amber-700">
+                              {ver.summary.shortfallRateMonthly}%/m
+                            </strong>
                           </span>
-                        </button>
+                          <span>
+                            Plazo: <strong className="text-slate-800">{ver.summary.effectiveMonths}m</strong>
+                          </span>
+                          <span>
+                            Interés:{' '}
+                            <strong className="font-mono text-emerald-700 tabular-nums">
+                              {formatMoney(ver.summary.totalInterest, ver.summary.currency)}
+                            </strong>
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => onLoadVersion(ver)}
+                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">restore</span>
+                            Cargar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onExportVersion(ver)}
+                            className="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-600 hover:text-white text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">
+                              create_new_folder
+                            </span>
+                            Exportar carpeta
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteVersion(activeFolder.folderKey, ver.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer ml-auto"
+                            title="Eliminar esta versión"
+                          >
+                            <span className="material-symbols-outlined text-[17px] block">
+                              delete
+                            </span>
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </section>
   );
 };

@@ -12,127 +12,151 @@ export const PdfModal: React.FC<PdfModalProps> = ({ loan, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border-2 border-slate-900 max-w-2xl w-full p-6 relative max-h-[90vh] overflow-y-auto">
-        <div className="flex justify-between items-center border-b-2 border-slate-900 pb-3 mb-4">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-slate-900 text-[24px]">description</span>
-            <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
-              Cronograma Oficial - {loan.codeNumber}
-            </h3>
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 relative max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-center pb-4 mb-5 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <span className="material-symbols-outlined text-[20px]">description</span>
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Cronograma oficial · {loan.codeNumber}
+              </h3>
+              <p className="text-xs text-slate-500">Vista previa lista para imprimir o guardar en PDF</p>
+            </div>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-900 border-2 border-slate-900 p-1 hover:bg-slate-900 hover:text-white transition-all cursor-pointer font-bold"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px] block">close</span>
+            <span className="material-symbols-outlined text-[20px] block">close</span>
           </button>
         </div>
 
-        {/* PDF Preview Sheet */}
-        <div className="border-2 border-slate-900 p-6 bg-white space-y-4 text-xs">
+        {/* Printable Preview Sheet */}
+        <div className="rounded-xl border border-slate-200/80 p-5 bg-white space-y-5 text-xs">
           {/* Header */}
-          <div className="flex justify-between items-start border-b-2 border-slate-900 pb-3">
+          <div className="flex justify-between items-start border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-sm font-black text-slate-900 uppercase tracking-tight">
-                LOAN MANAGER FINANCIAL SERVICES
-              </h2>
-              <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">
-                Reporte de Cronograma de Pagos y Amortizaciones
+              <h2 className="text-sm font-bold text-slate-900">Cronograma de Pagos</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Reporte de cronograma de pagos y amortizaciones
               </p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Fecha Emisión:</p>
-              <p className="text-xs font-black text-slate-900">24 Jul, 2026</p>
+              <p className="text-[11px] text-slate-400">Fecha de emisión</p>
+              <p className="text-xs font-semibold text-slate-900 mt-0.5">
+                {new Date().toLocaleDateString('es-PE', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+              </p>
             </div>
           </div>
 
           {/* Loan Metadata Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-100 p-3 border-2 border-slate-900">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50/80 p-3.5 rounded-xl border border-slate-100">
             <div>
-              <span className="text-slate-400 text-[9px] block uppercase font-bold tracking-widest">Producto:</span>
-              <span className="font-black text-slate-900">{loan.title}</span>
+              <span className="text-slate-400 text-[11px] block">Producto</span>
+              <span className="font-semibold text-slate-900">{loan.title}</span>
             </div>
             <div>
-              <span className="text-slate-400 text-[9px] block uppercase font-bold tracking-widest">Moneda:</span>
-              <span className="font-black text-indigo-700 uppercase">{loan.currency === 'S/' ? 'Soles (S/)' : 'Dólares (US$)'}</span>
+              <span className="text-slate-400 text-[11px] block">Moneda</span>
+              <span className="font-semibold text-blue-700">
+                {loan.currency === 'S/' ? 'Soles (S/)' : 'Dólares (US$)'}
+              </span>
             </div>
             <div>
-              <span className="text-slate-400 text-[9px] block uppercase font-bold tracking-widest">Monto Total:</span>
-              <span className="font-black text-slate-900">{loan.currency} {loan.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+              <span className="text-slate-400 text-[11px] block">Monto total</span>
+              <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                {loan.currency} {loan.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </span>
             </div>
             <div>
-              <span className="text-slate-400 text-[9px] block uppercase font-bold tracking-widest">Tasa ({loan.rateType}):</span>
-              <span className="font-black text-indigo-600">{loan.annualRate}% {loan.rateType}</span>
+              <span className="text-slate-400 text-[11px] block">Tasa</span>
+              <span className="font-semibold text-blue-600 tabular-nums">
+                {loan.annualRate}% {loan.rateType.toLowerCase()}
+              </span>
             </div>
             <div>
-              <span className="text-slate-400 text-[9px] block uppercase font-bold tracking-widest">Saldo Restante:</span>
-              <span className="font-black text-slate-900">{loan.currency} {loan.remainingAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+              <span className="text-slate-400 text-[11px] block">Saldo restante</span>
+              <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                {loan.currency} {loan.remainingAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </span>
             </div>
           </div>
 
           {/* Detailed Table */}
-          <table className="w-full text-left border-collapse border-2 border-slate-900 mt-3">
-            <thead>
-              <tr className="bg-slate-900 text-white font-black text-[10px] uppercase tracking-widest">
-                <th className="p-2 border border-slate-700">N°</th>
-                <th className="p-2 border border-slate-700">Vencimiento</th>
-                <th className="p-2 border border-slate-700">Monto</th>
-                <th className="p-2 border border-slate-700">Capital</th>
-                <th className="p-2 border border-slate-700">Interés</th>
-                <th className="p-2 border border-slate-700">Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loan.cuotas.map((c) => (
-                <tr key={c.number} className="hover:bg-slate-50 text-xs border-b border-slate-200">
-                  <td className="p-2 font-black border-r border-slate-200">{c.number}</td>
-                  <td className="p-2 font-bold border-r border-slate-200">{c.dueDate}</td>
-                  <td className="p-2 font-black border-r border-slate-200">{loan.currency} {c.amount.toFixed(2)}</td>
-                  <td className="p-2 border-r border-slate-200 font-medium">{loan.currency} {c.capital.toFixed(2)}</td>
-                  <td className="p-2 border-r border-slate-200 font-medium">{loan.currency} {c.interest.toFixed(2)}</td>
-                  <td className="p-2 font-black">
-                    {c.isFinalSettlement ? (
-                      <span className="text-orange-800 uppercase">CIERRE FALTANTES</span>
-                    ) : c.status === 'PAGADO' ? (
-                      <span className="text-emerald-700 uppercase">PAGADO</span>
-                    ) : c.status === 'SOLO_INTERES' ? (
-                      <span className="text-indigo-700 uppercase">SOLO INT.</span>
-                    ) : c.status === 'VENCIDO' ? (
-                      <span className="text-red-700 uppercase">VENCIDO</span>
-                    ) : c.status === 'PARCIAL' ? (
-                      <span className="text-orange-700 uppercase">PARCIAL</span>
-                    ) : c.status === 'PENDIENTE' ? (
-                      <span className="text-amber-700 uppercase">PENDIENTE</span>
-                    ) : (
-                      <span className="text-slate-400 uppercase">FUTURO</span>
-                    )}
-                  </td>
+          <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500">
+                  <th className="p-2.5">N°</th>
+                  <th className="p-2.5">Vencimiento</th>
+                  <th className="p-2.5 text-right">Monto</th>
+                  <th className="p-2.5 text-right">Capital</th>
+                  <th className="p-2.5 text-right">Interés</th>
+                  <th className="p-2.5">Estado</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loan.cuotas.map((c) => (
+                  <tr key={c.number} className="hover:bg-slate-50/70 text-xs">
+                    <td className="p-2.5 font-semibold text-slate-900 tabular-nums">{c.number}</td>
+                    <td className="p-2.5 text-slate-700">{c.dueDate}</td>
+                    <td className="p-2.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                      {loan.currency} {c.amount.toFixed(2)}
+                    </td>
+                    <td className="p-2.5 text-right font-mono text-slate-600 tabular-nums">
+                      {loan.currency} {c.capital.toFixed(2)}
+                    </td>
+                    <td className="p-2.5 text-right font-mono text-slate-600 tabular-nums">
+                      {loan.currency} {c.interest.toFixed(2)}
+                    </td>
+                    <td className="p-2.5 font-semibold">
+                      {c.isFinalSettlement ? (
+                        <span className="text-orange-700">Cierre faltantes</span>
+                      ) : c.status === 'PAGADO' ? (
+                        <span className="text-emerald-700">Pagado</span>
+                      ) : c.status === 'SOLO_INTERES' ? (
+                        <span className="text-blue-700">Solo interés</span>
+                      ) : c.status === 'VENCIDO' ? (
+                        <span className="text-rose-700">Vencido</span>
+                      ) : c.status === 'PARCIAL' ? (
+                        <span className="text-amber-700">Parcial</span>
+                      ) : c.status === 'PENDIENTE' ? (
+                        <span className="text-amber-700">Pendiente</span>
+                      ) : (
+                        <span className="text-slate-400">Programada</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        {/* Buttons */}
-        <div className="flex justify-end gap-3 mt-4">
+        {/* Footer Actions */}
+        <div className="flex justify-end gap-2.5 mt-5">
           <button
             onClick={onClose}
-            className="px-4 py-2 border-2 border-slate-900 bg-white text-slate-900 text-xs font-black uppercase tracking-widest hover:bg-slate-100 transition-all cursor-pointer"
+            className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer"
           >
             Cancelar
           </button>
           <button
             onClick={handleDownload}
             id="btn-print-pdf-modal"
-            className="bg-indigo-600 border-2 border-indigo-600 text-white px-5 py-2.5 text-xs font-black uppercase tracking-widest hover:bg-indigo-700 transition-all cursor-pointer flex items-center gap-2"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-2 shadow-xs"
           >
             <span className="material-symbols-outlined text-[18px]">download</span>
-            DESCARGAR PDF / IMPRIMIR
+            Descargar PDF / Imprimir
           </button>
         </div>
       </div>
     </div>
   );
 };
-

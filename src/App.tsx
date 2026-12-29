@@ -16,7 +16,7 @@ import {
 } from './auth/authService';
 import { LoginScreen } from './components/LoginScreen';
 import { Header } from './components/Header';
-import { BottomNav } from './components/BottomNav';
+import { BottomNav, NAV_ITEMS } from './components/BottomNav';
 import { ScheduleView } from './views/ScheduleView';
 import { DashboardView } from './views/DashboardView';
 import { CalculatorDraftState, CalculatorView } from './views/CalculatorView';
@@ -27,6 +27,13 @@ import { PdfModal } from './components/PdfModal';
 import { InfoModal } from './components/InfoModal';
 import { SimulateModal } from './components/SimulateModal';
 import { ProfileModal } from './components/ProfileModal';
+
+const TAB_TITLES: Record<TabType, string> = {
+  dashboard: 'Resumen general',
+  calculator: 'Simulador de créditos',
+  payments: 'Cronograma de pagos',
+  history: 'Historial de movimientos',
+};
 
 export default function App() {
   const [session, setSession] = useState<AuthSession | null>(() => getActiveSession());
@@ -82,8 +89,8 @@ export default function App() {
           if (loan.id !== LIVE_LOAN_ID) return loan;
           const nextCategory =
             draft.selectedScenarioId === 'delay'
-              ? `EN VIVO · +${draft.simulatedDelayMonths}m RETRASO`
-              : `${(draft.personName.trim() || 'CLIENTE').toUpperCase()} · EN VIVO`;
+              ? `En vivo · +${draft.simulatedDelayMonths}m retraso`
+              : `${draft.personName.trim() || 'Cliente'} · En vivo`;
           const updated: Loan = {
             ...loan,
             title: draft.effectiveTitle || loan.title,
@@ -137,6 +144,13 @@ export default function App() {
   // Active Loan object
   const activeLoan =
     loans.find((l) => l.id === selectedLoanId) || loans[0] || INITIAL_LOANS[0];
+
+  const handleChangeTab = (tab: TabType) => {
+    if (tab === 'payments' && activeTab === 'calculator') {
+      setSelectedLoanId(LIVE_LOAN_ID);
+    }
+    setActiveTab(tab);
+  };
 
   // Live "fecha de corte" updater to test overdue/delay calculation
   const handleChangeAsOfDate = (newAsOfDate: string) => {
@@ -290,7 +304,7 @@ export default function App() {
     );
   };
 
-  // Reset events on active loan (handy for testing scenarios)
+  // Reset events on active loan
   const handleResetLoanEvents = () => {
     setLoans((prevLoans) =>
       prevLoans.map((loan) => {
@@ -311,83 +325,209 @@ export default function App() {
     setActiveTab('payments');
   };
 
+  const userInitials = getUserInitials(session.name);
+
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col font-sans">
-      {/* Top Header */}
-      <Header
-        title="Cronograma de Pagos"
-        loans={loans}
-        selectedLoanId={selectedLoanId}
-        userInitials={getUserInitials(session.name)}
-        userName={session.name}
-        userRole={session.role}
-        onSelectLoan={(id) => setSelectedLoanId(id)}
-        onOpenProfile={() => setIsProfileModalOpen(true)}
-        onLogout={() => handleLogout('manual')}
-        onBack={() => setActiveTab('dashboard')}
-      />
+    <div className="min-h-screen bg-[#f5f7fb] text-slate-900 flex font-sans">
+      {/* Desktop Left Sidebar Navigation */}
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r border-slate-200/80 sticky top-0 h-screen">
+        {/* Brand Wordmark */}
+        <div className="h-16 px-5 flex items-center gap-3 border-b border-slate-100 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
+            <span className="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+          </div>
+          <span className="text-sm font-bold text-slate-900 tracking-tight whitespace-nowrap truncate">
+            Cronograma de Pagos
+          </span>
+        </div>
 
-      {/* Main Content Area */}
-      <main className="flex-1 pt-20 pb-24 px-4 max-w-5xl w-full mx-auto">
-        {activeTab === 'payments' && (
-          <ScheduleView
-            loan={activeLoan}
-            isLiveConnected={activeLoan.id === LIVE_LOAN_ID}
-            onGoToCalculator={() => setActiveTab('calculator')}
-            onPayCuota={(cuota) => setPayModalCuota(cuota)}
-            onViewReceipt={(cuota) =>
-              setReceiptModalData({ cuota, loan: activeLoan })
-            }
-            onDownloadPdf={() => setIsPdfModalOpen(true)}
-            onMoreInfo={() => setIsInfoModalOpen(true)}
-            onSimulate={() => setIsSimulateModalOpen(true)}
-            onChangeAsOfDate={handleChangeAsOfDate}
-            onChangeShortfallRate={handleChangeShortfallRate}
-            onChangeTermMonths={handleChangeTermMonths}
-            onResetEvents={handleResetLoanEvents}
-          />
+        {/* Navigation Links */}
+        <nav aria-label="Navegación principal" className="p-3 space-y-1 flex-1 overflow-y-auto">
+          <p className="px-3 pt-2 pb-1.5 text-[11px] font-semibold text-slate-400">
+            Espacio de trabajo
+          </p>
+          {NAV_ITEMS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleChangeTab(tab.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? 'bg-blue-50 text-blue-700'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <span
+                  className={`material-symbols-outlined text-[20px] ${
+                    isActive ? 'text-blue-600' : 'text-slate-400'
+                  }`}
+                  style={{
+                    fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0",
+                  }}
+                >
+                  {tab.icon}
+                </span>
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+
+          {/* Quick Loans Switcher in Sidebar */}
+          {loans.length > 0 && (
+            <div className="pt-6">
+              <p className="px-3 pb-2 text-[11px] font-semibold text-slate-400">
+                Créditos activos ({loans.length})
+              </p>
+              <div className="space-y-1">
+                {loans.slice(0, 6).map((loan) => {
+                  const isCurrent = loan.id === selectedLoanId;
+                  const hasOverdue = loan.cuotas.some((c) => c.status === 'VENCIDO');
+                  return (
+                    <button
+                      key={loan.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedLoanId(loan.id);
+                        setActiveTab('payments');
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-xl transition-colors cursor-pointer ${
+                        isCurrent && activeTab === 'payments'
+                          ? 'bg-slate-100 text-slate-900'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold truncate">{loan.title}</span>
+                        {hasOverdue && (
+                          <span className="text-[11px] font-semibold text-rose-600 shrink-0">
+                            Mora
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-400 truncate mt-0.5 tabular-nums">
+                        {loan.codeNumber} · {loan.currency} {loan.remainingAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </nav>
+
+        {/* Sidebar Account Footer */}
+        <div className="p-3 border-t border-slate-100 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsProfileModalOpen(true)}
+            className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer text-left"
+          >
+            <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
+              {userInitials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-slate-900 truncate">{session.name}</p>
+              <p className="text-[11px] text-slate-500 truncate">
+                {session.role === 'admin' ? 'Administrador' : 'Usuario'}
+              </p>
+            </div>
+            <span className="material-symbols-outlined text-slate-400 text-[18px]">
+              chevron_right
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+        {/* Top Header */}
+        <Header
+          title={TAB_TITLES[activeTab]}
+          loans={loans}
+          selectedLoanId={selectedLoanId}
+          userInitials={userInitials}
+          userName={session.name}
+          userRole={session.role}
+          onSelectLoan={(id) => setSelectedLoanId(id)}
+          onOpenProfile={() => setIsProfileModalOpen(true)}
+          onLogout={() => handleLogout('manual')}
+          onBack={() => setActiveTab('dashboard')}
+        />
+
+        {/* Mobile Loan Selector (when > 1 loan on small screens) */}
+        {loans.length > 1 && activeTab === 'payments' && (
+          <div className="sm:hidden px-4 pt-3">
+            <select
+              value={selectedLoanId}
+              onChange={(e) => setSelectedLoanId(e.target.value)}
+              aria-label="Seleccionar préstamo activo"
+              className="w-full text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl px-3 py-2 focus:border-blue-500 focus:outline-none"
+            >
+              {loans.map((loan) => (
+                <option key={loan.id} value={loan.id}>
+                  {loan.codeNumber} · {loan.title} ({loan.currency})
+                </option>
+              ))}
+            </select>
+          </div>
         )}
 
-        {activeTab === 'dashboard' && (
-          <DashboardView
-            loans={loans}
-            session={session}
-            onSelectLoanAndNavigate={(id) => {
-              setSelectedLoanId(id);
-              setActiveTab('payments');
-            }}
-            onOpenCalculator={() => setActiveTab('calculator')}
-          />
-        )}
+        {/* Main Content Viewport */}
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
+          {activeTab === 'payments' && (
+            <ScheduleView
+              loan={activeLoan}
+              isLiveConnected={activeLoan.id === LIVE_LOAN_ID}
+              onGoToCalculator={() => setActiveTab('calculator')}
+              onPayCuota={(cuota) => setPayModalCuota(cuota)}
+              onViewReceipt={(cuota) =>
+                setReceiptModalData({ cuota, loan: activeLoan })
+              }
+              onDownloadPdf={() => setIsPdfModalOpen(true)}
+              onMoreInfo={() => setIsInfoModalOpen(true)}
+              onSimulate={() => setIsSimulateModalOpen(true)}
+              onChangeAsOfDate={handleChangeAsOfDate}
+              onChangeShortfallRate={handleChangeShortfallRate}
+              onChangeTermMonths={handleChangeTermMonths}
+              onResetEvents={handleResetLoanEvents}
+            />
+          )}
 
-        {activeTab === 'calculator' && (
-          <CalculatorView
-            defaultPersonName={session.name}
-            createdByEmail={session.email}
-            initialDraft={calculatorDraft}
-            onLiveSync={handleCalculatorLiveSync}
-            onAddSimulatedLoan={handleAddSimulatedLoan}
-          />
-        )}
+          {activeTab === 'dashboard' && (
+            <DashboardView
+              loans={loans}
+              session={session}
+              onSelectLoanAndNavigate={(id) => {
+                setSelectedLoanId(id);
+                setActiveTab('payments');
+              }}
+              onOpenCalculator={() => setActiveTab('calculator')}
+            />
+          )}
 
-        {activeTab === 'history' && (
-          <HistoryView
-            loans={loans}
-            onViewReceipt={(cuota, loan) => setReceiptModalData({ cuota, loan })}
-          />
-        )}
-      </main>
+          {activeTab === 'calculator' && (
+            <CalculatorView
+              defaultPersonName={session.name}
+              createdByEmail={session.email}
+              initialDraft={calculatorDraft}
+              onLiveSync={handleCalculatorLiveSync}
+              onAddSimulatedLoan={handleAddSimulatedLoan}
+            />
+          )}
 
-      {/* Bottom Navigation */}
-      <BottomNav
-        activeTab={activeTab}
-        onChangeTab={(tab) => {
-          if (tab === 'payments' && activeTab === 'calculator') {
-            setSelectedLoanId(LIVE_LOAN_ID);
-          }
-          setActiveTab(tab);
-        }}
-      />
+          {activeTab === 'history' && (
+            <HistoryView
+              loans={loans}
+              onViewReceipt={(cuota, loan) => setReceiptModalData({ cuota, loan })}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <BottomNav activeTab={activeTab} onChangeTab={handleChangeTab} />
 
       {/* Dialogs & Modals */}
       {payModalCuota && (

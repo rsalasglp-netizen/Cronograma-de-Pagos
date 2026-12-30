@@ -16,6 +16,7 @@ import {
   signOutUser,
 } from './auth/authService';
 import {
+  deleteCloudLoan,
   fetchCloudLoans,
   subscribeToCloudTable,
   upsertCloudLoan,
@@ -28,6 +29,8 @@ import { ScheduleView } from './views/ScheduleView';
 import { DashboardView } from './views/DashboardView';
 import { CalculatorDraftState, CalculatorView } from './views/CalculatorView';
 import { HistoryView } from './views/HistoryView';
+import { AdminUsersView } from './views/AdminUsersView';
+import { ExtornoModal } from './components/ExtornoModal';
 import { PaymentModal } from './components/PaymentModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { PdfModal } from './components/PdfModal';
@@ -40,6 +43,7 @@ const TAB_TITLES: Record<TabType, string> = {
   calculator: 'Simulador de créditos',
   payments: 'Cronograma de pagos',
   history: 'Historial de movimientos',
+  admin: 'Administración de usuarios',
 };
 
 export default function App() {
@@ -152,6 +156,7 @@ export default function App() {
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
   const [isSimulateModalOpen, setIsSimulateModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [extornoTargetLoan, setExtornoTargetLoan] = useState<Loan | null>(null);
 
   const handleLogout = useCallback(
     (reason: 'inactivity' | 'manual' = 'manual') => {
@@ -465,6 +470,40 @@ export default function App() {
     );
   };
 
+  // Reverse / delete a credit as an auditable EXTORNO
+  const handleReverseLoan = async (target: Loan, reason: string) => {
+    if (!session) throw new Error('Sesión no activa.');
+    if (target.id === LIVE_LOAN_ID) {
+      throw new Error('El borrador en vivo de la calculadora no se puede extornar.');
+    }
+
+    const delRes = await deleteCloudLoan(target.id);
+    if (!delRes.ok) {
+      throw new Error(delRes.error || 'No se pudo extornar el crédito en Supabase.');
+    }
+
+    await logAuditEvent(session, 'LOAN_REVERSED', {
+      loan_id: target.id,
+      code_number: target.codeNumber,
+      title: target.title,
+      category: target.category,
+      currency: target.currency,
+      total_amount: target.totalAmount,
+      remaining_amount: target.remainingAmount,
+      payments_count: target.events?.length || 0,
+      reason,
+    });
+
+    setLoans((prev) => {
+      const next = prev.filter((l) => l.id !== target.id);
+      if (selectedLoanId === target.id) {
+        setSelectedLoanId(next[0]?.id || LIVE_LOAN_ID);
+      }
+      return next;
+    });
+    showSyncToast('ok', `Extorno completado: ${target.codeNumber} · ${target.title}`);
+  };
+
   // Add Loan from Calculator
   const handleAddSimulatedLoan = (newLoan: Loan) => {
     setLoans((prev) => [newLoan, ...prev]);
@@ -499,7 +538,7 @@ export default function App() {
 
         {/* Navigation Links */}
         <nav aria-label="Navegación principal" className="px-3 py-2 space-y-1 flex-1 overflow-y-auto">
-          {NAV_ITEMS.map((tab) => {
+          {NAV_ITEMS.filter((item) => !item.adminOnly || session.role === 'admin').map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
@@ -646,6 +685,7 @@ export default function App() {
               onChangeShortfallRate={handleChangeShortfallRate}
               onChangeTermMonths={handleChangeTermMonths}
               onResetEvents={handleResetLoanEvents}
+              onRequestExtorno={(loan) => setExtornoTargetLoan(loan)}
             />
           )}
 
@@ -654,6 +694,7 @@ export default function App() {
               loans={loans}
               session={session}
               onRefreshCloud={syncLoansFromCloud}
+              onRequestExtorno={(loan) => setExtornoTargetLoan(loan)}
               onSelectLoanAndNavigate={(id) => {
                 setSelectedLoanId(id);
                 setActiveTab('payments');
@@ -679,11 +720,19 @@ export default function App() {
               onViewReceipt={(cuota, loan) => setReceiptModalData({ cuota, loan })}
             />
           )}
+
+          {activeTab === 'admin' && (
+            <AdminUsersView session={session} loans={loans} />
+          )}
         </main>
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <BottomNav activeTab={activeTab} onChangeTab={handleChangeTab} />
+      <BottomNav
+        activeTab={activeTab}
+        isAdmin={session.role === 'admin'}
+        onChangeTab={handleChangeTab}
+      />
 
       {/* Dialogs & Modals */}
       {payModalCuota && (
@@ -730,6 +779,14 @@ export default function App() {
           onClose={() => setIsProfileModalOpen(false)}
           onLogout={() => handleLogout('manual')}
           onSettingsChanged={(mins) => setInactivityMinutes(mins)}
+        />
+      )}
+
+      {extornoTargetLoan && (
+        <ExtornoModal
+          loan={extornoTargetLoan}
+          onClose={() => setExtornoTargetLoan(null)}
+          onConfirm={handleReverseLoan}
         />
       )}
 

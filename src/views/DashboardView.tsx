@@ -27,6 +27,7 @@ interface DashboardViewProps {
   onSelectLoanAndNavigate: (loanId: string) => void;
   onOpenCalculator: () => void;
   onRefreshCloud?: () => Promise<void>;
+  onRequestExtorno?: (loan: Loan) => void;
 }
 
 type AdminSection = 'creditos' | 'ingresos' | 'pagos' | 'usuarios' | 'simulaciones';
@@ -38,6 +39,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectLoanAndNavigate,
   onOpenCalculator,
   onRefreshCloud,
+  onRequestExtorno,
 }) => {
   const isAdmin = session.role === 'admin';
   const [adminSection, setAdminSection] = useState<AdminSection>('creditos');
@@ -558,6 +560,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                   >
                                     Revisar
                                   </button>
+                                  {loan.id !== 'loan-excel-base' && onRequestExtorno && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onRequestExtorno(loan)}
+                                      className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                      title="Extornar / anular crédito con respaldo"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">undo</span>
+                                      Extornar
+                                    </button>
+                                  )}
                                 </div>
                               </td>
                             </tr>

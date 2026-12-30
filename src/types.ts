@@ -183,4 +183,4 @@ export interface PaymentReceipt {
   userEmail: string;
 }
 
-export type TabType = 'dashboard' | 'calculator' | 'payments' | 'history';
+export type TabType = 'dashboard' | 'calculator' | 'payments' | 'history' | 'admin';

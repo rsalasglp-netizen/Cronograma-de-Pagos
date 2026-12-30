@@ -9,6 +9,7 @@ export interface AuthUserRecord {
   email: string;
   provider: AuthProviderType;
   role: AuthRole;
+  isActive: boolean;
   createdAt: string;
   lastLoginAt?: string;
 }
@@ -23,7 +24,10 @@ export interface AuthAuditLogEntry {
     | 'SIGN_IN'
     | 'SIGN_OUT'
     | 'ROLE_CHANGED'
+    | 'USER_STATUS_CHANGED'
+    | 'PROFILE_UPDATED'
     | 'LOAN_CREATED'
+    | 'LOAN_REVERSED'
     | 'PAYMENT_RECORDED'
     | 'SIMULATION_SAVED';
   details: Record<string, unknown>;
@@ -151,6 +155,7 @@ interface ProfileRow {
   email: string;
   full_name: string;
   role: AuthRole;
+  is_active?: boolean;
   provider: string;
   created_at: string;
   last_sign_in_at: string | null;
@@ -165,6 +170,7 @@ function mapProfileRow(row: ProfileRow): AuthUserRecord {
     email: row.email,
     provider,
     role: row.role === 'admin' ? 'admin' : 'usuario',
+    isActive: row.is_active !== false,
     createdAt: row.created_at,
     lastLoginAt: row.last_sign_in_at || undefined,
   };
@@ -206,12 +212,16 @@ async function buildSessionFromSupabaseUser(
   if (supabase) {
     const { data } = await supabase
       .from('profiles')
-      .select('id, email, full_name, role, provider, created_at, last_sign_in_at')
+      .select('id, email, full_name, role, is_active, provider, created_at, last_sign_in_at')
       .eq('id', userId)
       .single();
 
     if (data) {
       const row = data as ProfileRow;
+      if (row.is_active === false) {
+        await supabase.auth.signOut();
+        throw new Error('Tu cuenta ha sido suspendida por un administrador.');
+      }
       role = row.role === 'admin' ? 'admin' : 'usuario';
       name = row.full_name || name;
       email = row.email || email;
@@ -243,14 +253,18 @@ export async function restoreSupabaseSession(): Promise<AuthSession | null> {
     (u.user_metadata?.name as string | undefined) ||
     (u.email?.split('@')[0] || 'Usuario');
 
-  return buildSessionFromSupabaseUser(
-    u.id,
-    u.email || '',
-    metaName,
-    data.session.access_token,
-    data.session.expires_at,
-    true
-  );
+  try {
+    return await buildSessionFromSupabaseUser(
+      u.id,
+      u.email || '',
+      metaName,
+      data.session.access_token,
+      data.session.expires_at,
+      true
+    );
+  } catch {
+    return null;
+  }
 }
 
 export async function registerUser(params: {
@@ -423,7 +437,7 @@ export async function fetchAllProfiles(): Promise<AuthUserRecord[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, full_name, role, provider, created_at, last_sign_in_at')
+    .select('id, email, full_name, role, is_active, provider, created_at, last_sign_in_at')
     .order('created_at', { ascending: false });
 
   if (error || !data) return [];
@@ -494,11 +508,62 @@ export async function updateUserRole(
   return fetchAllProfiles();
 }
 
+export async function updateUserActiveStatus(
+  targetUserId: string,
+  isActive: boolean,
+  actorSession: AuthSession
+): Promise<AuthUserRecord[]> {
+  if (!supabase) throw new Error('Base de datos Supabase no configurada.');
+  if (actorSession.role !== 'admin') {
+    throw new Error('Solo un administrador puede suspender o reactivar cuentas.');
+  }
+  if (targetUserId === actorSession.userId && !isActive) {
+    throw new Error('No puedes suspender tu propia cuenta de administrador.');
+  }
+  const { error } = await supabase
+    .from('profiles')
+    .update({ is_active: isActive, updated_at: new Date().toISOString() })
+    .eq('id', targetUserId);
+  if (error) throw new Error(error.message);
+
+  await logAuditEvent(actorSession, 'USER_STATUS_CHANGED', {
+    target_user_id: targetUserId,
+    is_active: isActive,
+  });
+  return fetchAllProfiles();
+}
+
+export async function updateUserFullName(
+  targetUserId: string,
+  fullName: string,
+  actorSession: AuthSession
+): Promise<AuthUserRecord[]> {
+  if (!supabase) throw new Error('Base de datos Supabase no configurada.');
+  const cleanName = fullName.trim();
+  if (cleanName.length < 2) {
+    throw new Error('El nombre debe tener al menos 2 caracteres.');
+  }
+  if (actorSession.role !== 'admin' && actorSession.userId !== targetUserId) {
+    throw new Error('No tienes permiso para editar este perfil.');
+  }
+  const { error } = await supabase
+    .from('profiles')
+    .update({ full_name: cleanName, updated_at: new Date().toISOString() })
+    .eq('id', targetUserId);
+  if (error) throw new Error(error.message);
+
+  await logAuditEvent(actorSession, 'PROFILE_UPDATED', {
+    target_user_id: targetUserId,
+    new_name: cleanName,
+  });
+  return fetchAllProfiles();
+}
+
 export async function fetchCurrentProfile(userId: string): Promise<AuthUserRecord | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, full_name, role, provider, created_at, last_sign_in_at')
+    .select('id, email, full_name, role, is_active, provider, created_at, last_sign_in_at')
     .eq('id', userId)
     .single();
   if (error || !data) return null;

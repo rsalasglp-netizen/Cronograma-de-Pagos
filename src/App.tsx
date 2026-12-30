@@ -15,7 +15,11 @@ import {
   restoreSupabaseSession,
   signOutUser,
 } from './auth/authService';
-import { fetchCloudLoans, upsertCloudLoan } from './storage/cloudRepository';
+import {
+  fetchCloudLoans,
+  subscribeToCloudTable,
+  upsertCloudLoan,
+} from './storage/cloudRepository';
 import { supabase } from './lib/supabaseClient';
 import { LoginScreen } from './components/LoginScreen';
 import { Header } from './components/Header';
@@ -75,25 +79,67 @@ export default function App() {
     };
   }, []);
 
+  const [syncNotice, setSyncNotice] = useState<{
+    kind: 'ok' | 'error';
+    text: string;
+  } | null>(null);
+
+  const showSyncToast = useCallback((kind: 'ok' | 'error', text: string) => {
+    setSyncNotice({ kind, text });
+    window.setTimeout(() => {
+      setSyncNotice((prev) => (prev?.text === text ? null : prev));
+    }, 3500);
+  }, []);
+
+  const persistLoanToCloud = useCallback(
+    (loan: Loan, activeSession: AuthSession | null) => {
+      if (!activeSession || loan.id === LIVE_LOAN_ID) return;
+      void upsertCloudLoan(loan, activeSession).then((res) => {
+        if (!res.ok) {
+          showSyncToast('error', `Error al guardar en BD: ${res.error || 'intenta de nuevo'}`);
+        } else {
+          showSyncToast('ok', 'Guardado y sincronizado en Supabase');
+        }
+      });
+    },
+    [showSyncToast]
+  );
+
   const syncLoansFromCloud = useCallback(async () => {
     if (!session) return;
-    const remote = await fetchCloudLoans();
-    if (remote.length > 0) {
-      setLoans((prev) => {
-        const liveLoan = prev.find((l) => l.id === LIVE_LOAN_ID) || INITIAL_LOANS[0];
-        const remoteMap = new Map(remote.map((r) => [r.id, r]));
-        // Keep live draft loan if not overwritten, merge remote loans + remaining demo loans
-        const mergedRemote = remote.filter((r) => r.id !== LIVE_LOAN_ID);
-        const liveFromRemote = remoteMap.get(LIVE_LOAN_ID);
-        return [liveFromRemote || liveLoan, ...mergedRemote];
-      });
+    const res = await fetchCloudLoans();
+    if (!res.ok) {
+      showSyncToast('error', `Error al leer BD: ${res.error || 'sin conexión'}`);
+      return;
     }
-  }, [session]);
+    const remote = res.data || [];
+    setLoans((prev) => {
+      const liveLoan = prev.find((l) => l.id === LIVE_LOAN_ID) || INITIAL_LOANS[0];
+      const remoteMap = new Map(remote.map((r) => [r.id, r]));
+      const mergedRemote = remote.filter((r) => r.id !== LIVE_LOAN_ID);
+      const liveFromRemote = remoteMap.get(LIVE_LOAN_ID);
+      return [liveFromRemote || liveLoan, ...mergedRemote];
+    });
+  }, [session, showSyncToast]);
 
+  // Initial sync + Realtime subscription + refresh on tab focus
   useEffect(() => {
-    if (session) {
+    if (!session) return;
+    void syncLoansFromCloud();
+
+    const unsubscribeLoans = subscribeToCloudTable('loans', () => {
       void syncLoansFromCloud();
-    }
+    });
+
+    const handleFocus = () => {
+      void syncLoansFromCloud();
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      unsubscribeLoans();
+      window.removeEventListener('focus', handleFocus);
+    };
   }, [session, syncLoansFromCloud]);
 
   // Modal states
@@ -214,6 +260,9 @@ export default function App() {
     if (tab === 'payments' && activeTab === 'calculator') {
       setSelectedLoanId(LIVE_LOAN_ID);
     }
+    if (session && (tab === 'dashboard' || tab === 'payments' || tab === 'history')) {
+      void syncLoansFromCloud();
+    }
     setActiveTab(tab);
   };
 
@@ -222,7 +271,9 @@ export default function App() {
     setLoans((prevLoans) =>
       prevLoans.map((loan) => {
         if (loan.id !== activeLoan.id) return loan;
-        return recalculateLoanFromEvents(loan, newAsOfDate);
+        const recalculated = recalculateLoanFromEvents(loan, newAsOfDate);
+        persistLoanToCloud(recalculated, session);
+        return recalculated;
       })
     );
   };
@@ -247,7 +298,9 @@ export default function App() {
             termMonths: clamped,
           },
         };
-        return recalculateLoanFromEvents(updatedLoan, loan.asOfDate);
+        const recalculated = recalculateLoanFromEvents(updatedLoan, loan.asOfDate);
+        persistLoanToCloud(recalculated, session);
+        return recalculated;
       })
     );
   };
@@ -272,7 +325,9 @@ export default function App() {
             shortfallRateMonthly: cleanRate,
           },
         };
-        return recalculateLoanFromEvents(updatedLoan, loan.asOfDate);
+        const recalculated = recalculateLoanFromEvents(updatedLoan, loan.asOfDate);
+        persistLoanToCloud(recalculated, session);
+        return recalculated;
       })
     );
   };
@@ -324,7 +379,7 @@ export default function App() {
 
         const recalculated = recalculateLoanFromEvents(updatedLoan, loan.asOfDate);
         if (session) {
-          void upsertCloudLoan(recalculated, session);
+          persistLoanToCloud(recalculated, session);
           void logAuditEvent(session, 'PAYMENT_RECORDED', {
             loan_id: recalculated.id,
             title: recalculated.title,
@@ -372,7 +427,18 @@ export default function App() {
             events: [...(loan.events || []), event],
           };
 
-          return recalculateLoanFromEvents(updatedLoan, loan.asOfDate);
+          const recalculated = recalculateLoanFromEvents(updatedLoan, loan.asOfDate);
+          if (session) {
+            persistLoanToCloud(recalculated, session);
+            void logAuditEvent(session, 'PAYMENT_RECORDED', {
+              loan_id: recalculated.id,
+              title: recalculated.title,
+              cuota: month,
+              amount: extraAmount,
+              type: 'ADELANTO_CAPITAL',
+            });
+          }
+          return recalculated;
         }
 
         return loan;
@@ -389,7 +455,12 @@ export default function App() {
           ...loan,
           events: [],
         };
-        return recalculateLoanFromEvents(cleared, loan.terms?.firstDueDate || loan.asOfDate);
+        const recalculated = recalculateLoanFromEvents(
+          cleared,
+          loan.terms?.firstDueDate || loan.asOfDate
+        );
+        persistLoanToCloud(recalculated, session);
+        return recalculated;
       })
     );
   };
@@ -400,7 +471,7 @@ export default function App() {
     setSelectedLoanId(newLoan.id);
     setActiveTab('payments');
     if (session) {
-      void upsertCloudLoan(newLoan, session);
+      persistLoanToCloud(newLoan, session);
       void logAuditEvent(session, 'LOAN_CREATED', {
         loan_id: newLoan.id,
         title: newLoan.title,
@@ -660,6 +731,21 @@ export default function App() {
           onLogout={() => handleLogout('manual')}
           onSettingsChanged={(mins) => setInactivityMinutes(mins)}
         />
+      )}
+
+      {syncNotice && (
+        <div
+          className={`fixed bottom-20 lg:bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-lg flex items-center gap-2 ${
+            syncNotice.kind === 'error'
+              ? 'bg-rose-50 border-rose-300 text-rose-800'
+              : 'bg-slate-900 border-slate-800 text-white'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[16px]">
+            {syncNotice.kind === 'error' ? 'cloud_off' : 'cloud_done'}
+          </span>
+          {syncNotice.text}
+        </div>
       )}
     </div>
   );

@@ -4,6 +4,7 @@ import {
   deleteCloudSimulationVersion,
   fetchCloudSimulationFolders,
   insertCloudSimulationVersion,
+  subscribeToCloudTable,
 } from '../storage/cloudRepository';
 import {
   AmortizationSystem,
@@ -26,7 +27,6 @@ import {
   SimulationVersion,
   deleteSimulationVersion,
   exportVersionToPersonFolder,
-  getNextVersionNumber,
   listSimulationFolders,
   normalizeFolderKey,
   saveSimulationVersion,
@@ -313,25 +313,31 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
     setShowPrepayments(true);
   };
 
-  const nextVersionNumber = useMemo(
-    () => getNextVersionNumber(personName),
-    [personName, folders]
-  );
+  // Compute next version number from LIVE merged folders (cloud + local), never local-only!
+  const nextVersionNumber = useMemo(() => {
+    const key = normalizeFolderKey(personName);
+    const folder = folders.find((f) => f.folderKey === key);
+    if (!folder || folder.versions.length === 0) return 1;
+    return Math.max(...folder.versions.map((v) => v.versionNumber)) + 1;
+  }, [personName, folders]);
 
-  useEffect(() => {
-    let active = true;
-    fetchCloudSimulationFolders().then((remote) => {
-      if (active && remote.length > 0) {
-        setFolders(remote);
-        setSelectedFolderKey((prev) => prev || remote[0].folderKey);
+  const loadRemoteFolders = () => {
+    void fetchCloudSimulationFolders().then((res) => {
+      if (res.ok && res.data) {
+        setFolders(res.data);
+        setSelectedFolderKey((prev) => prev || res.data?.[0]?.folderKey || null);
       }
     });
-    return () => {
-      active = false;
-    };
+  };
+
+  useEffect(() => {
+    loadRemoteFolders();
+    const unsub = subscribeToCloudTable('simulation_versions', loadRemoteFolders);
+    return () => unsub();
   }, []);
 
   const handleSaveVersionOnly = (): SimulationVersion => {
+    const versionNum = nextVersionNumber;
     const saved = saveSimulationVersion({
       personName,
       createdByEmail,
@@ -342,41 +348,55 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
       activeScenario,
       scenarios,
     });
-    const refreshed = listSimulationFolders();
+    // Ensure version number matches cloud folder sequence
+    const normalizedSaved: SimulationVersion = {
+      ...saved,
+      versionNumber: versionNum,
+      versionLabel: `v${versionNum}`,
+      id: `sim-${saved.folderKey}-v${versionNum}-${Date.now()}`,
+    };
     setFolders((prev) => {
-      const merged = new Map<string, SimulationFolder>();
-      for (const f of [...refreshed, ...prev]) {
-        const existing = merged.get(f.folderKey);
-        if (!existing) {
-          merged.set(f.folderKey, f);
-        } else {
-          const seen = new Set(existing.versions.map((v) => v.id));
-          const extra = f.versions.filter((v) => !seen.has(v.id));
-          merged.set(f.folderKey, {
+      const existing = prev.find((f) => f.folderKey === normalizedSaved.folderKey);
+      const updatedFolder: SimulationFolder = existing
+        ? {
             ...existing,
-            versions: [...existing.versions, ...extra].sort((a, b) =>
-              b.createdAt.localeCompare(a.createdAt)
-            ),
-          });
-        }
-      }
-      return Array.from(merged.values()).sort((a, b) =>
-        b.updatedAt.localeCompare(a.updatedAt)
-      );
+            personName: normalizedSaved.personName,
+            versions: [normalizedSaved, ...existing.versions],
+            updatedAt: normalizedSaved.createdAt,
+          }
+        : {
+            folderKey: normalizedSaved.folderKey,
+            personName: normalizedSaved.personName,
+            versions: [normalizedSaved],
+            updatedAt: normalizedSaved.createdAt,
+          };
+      return [
+        updatedFolder,
+        ...prev.filter((f) => f.folderKey !== normalizedSaved.folderKey),
+      ];
     });
-    setSelectedFolderKey(saved.folderKey);
+    setSelectedFolderKey(normalizedSaved.folderKey);
     if (session) {
-      void insertCloudSimulationVersion(saved, session);
-      void logAuditEvent(session, 'SIMULATION_SAVED', {
-        person: saved.personName,
-        version: saved.versionLabel,
-        title: saved.title,
+      void insertCloudSimulationVersion(normalizedSaved, session).then((res) => {
+        if (!res.ok) {
+          setVersionNotice(`Error al subir a la BD: ${res.error || 'intenta de nuevo'}`);
+        } else {
+          setVersionNotice(
+            `Versión ${normalizedSaved.versionLabel} guardada y sincronizada en Supabase ("${normalizedSaved.personName}").`
+          );
+        }
       });
+      void logAuditEvent(session, 'SIMULATION_SAVED', {
+        person: normalizedSaved.personName,
+        version: normalizedSaved.versionLabel,
+        title: normalizedSaved.title,
+      });
+    } else {
+      setVersionNotice(
+        `Versión ${normalizedSaved.versionLabel} guardada localmente en "${normalizedSaved.personName}".`
+      );
     }
-    setVersionNotice(
-      `Versión ${saved.versionLabel} guardada en "${saved.personName}".`
-    );
-    return saved;
+    return normalizedSaved;
   };
 
   const handleLoadVersion = (ver: SimulationVersion) => {

@@ -4,6 +4,12 @@ import { AuthSession } from '../auth/authService';
 import { SimulationFolder, SimulationVersion } from './simulationArchive';
 import { supabase } from '../lib/supabaseClient';
 
+export interface CloudResult<T = void> {
+  ok: boolean;
+  data?: T;
+  error?: string;
+}
+
 interface CloudLoanRow {
   id: string;
   owner_id: string;
@@ -65,24 +71,32 @@ function mapCloudRowToLoan(row: CloudLoanRow): Loan {
   return recalculateLoanFromEvents(baseLoan, baseLoan.asOfDate);
 }
 
-export async function fetchCloudLoans(): Promise<Loan[]> {
-  if (!supabase) return [];
+export async function fetchCloudLoans(): Promise<CloudResult<Loan[]>> {
+  if (!supabase) return { ok: false, error: 'Supabase no configurado', data: [] };
   const { data, error } = await supabase
     .from('loans')
     .select('*')
     .order('updated_at', { ascending: false });
 
-  if (error || !data) return [];
-  return (data as CloudLoanRow[]).map(mapCloudRowToLoan);
+  if (error) {
+    console.error('[Supabase] fetchCloudLoans error:', error.message);
+    return { ok: false, error: error.message, data: [] };
+  }
+  return { ok: true, data: ((data || []) as CloudLoanRow[]).map(mapCloudRowToLoan) };
 }
 
-export async function upsertCloudLoan(loan: Loan, session: AuthSession): Promise<void> {
-  if (!supabase || !loan.terms) return;
-  const payload = {
-    id: loan.id,
-    owner_id: session.userId,
-    owner_email: session.email,
-    owner_name: session.name,
+/**
+ * Inserts a new loan or updates an existing loan in Postgres WITHOUT overwriting
+ * owner_id/owner_email when an admin edits another user's loan.
+ */
+export async function upsertCloudLoan(
+  loan: Loan,
+  session: AuthSession
+): Promise<CloudResult> {
+  if (!supabase) return { ok: false, error: 'Supabase no configurado' };
+  if (!loan.terms) return { ok: false, error: 'El crédito no tiene condiciones (terms)' };
+
+  const mutableFields = {
     code_number: loan.codeNumber,
     category: loan.category,
     title: loan.title,
@@ -99,25 +113,63 @@ export async function upsertCloudLoan(loan: Loan, session: AuthSession): Promise
     updated_at: new Date().toISOString(),
   };
 
-  await supabase.from('loans').upsert(payload, { onConflict: 'id' });
+  // Try update first to preserve original owner_id/owner_email
+  const { data: updatedRows, error: updateError } = await supabase
+    .from('loans')
+    .update(mutableFields)
+    .eq('id', loan.id)
+    .select('id');
+
+  if (updateError) {
+    console.error('[Supabase] update loan error:', updateError.message);
+    return { ok: false, error: updateError.message };
+  }
+
+  if (updatedRows && updatedRows.length > 0) {
+    return { ok: true };
+  }
+
+  // Row doesn't exist yet → insert with current user as owner
+  const { error: insertError } = await supabase.from('loans').insert({
+    id: loan.id,
+    owner_id: session.userId,
+    owner_email: session.email,
+    owner_name: session.name,
+    ...mutableFields,
+  });
+
+  if (insertError) {
+    console.error('[Supabase] insert loan error:', insertError.message);
+    return { ok: false, error: insertError.message };
+  }
+
+  return { ok: true };
 }
 
-export async function deleteCloudLoan(loanId: string): Promise<void> {
-  if (!supabase) return;
-  await supabase.from('loans').delete().eq('id', loanId);
+export async function deleteCloudLoan(loanId: string): Promise<CloudResult> {
+  if (!supabase) return { ok: false, error: 'Supabase no configurado' };
+  const { error } = await supabase.from('loans').delete().eq('id', loanId);
+  if (error) {
+    console.error('[Supabase] deleteCloudLoan error:', error.message);
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
 }
 
-export async function fetchCloudSimulationFolders(): Promise<SimulationFolder[]> {
-  if (!supabase) return [];
+export async function fetchCloudSimulationFolders(): Promise<CloudResult<SimulationFolder[]>> {
+  if (!supabase) return { ok: false, error: 'Supabase no configurado', data: [] };
   const { data, error } = await supabase
     .from('simulation_versions')
     .select('*')
     .order('created_at', { ascending: false });
 
-  if (error || !data) return [];
+  if (error) {
+    console.error('[Supabase] fetchCloudSimulationFolders error:', error.message);
+    return { ok: false, error: error.message, data: [] };
+  }
 
   const grouped = new Map<string, SimulationFolder>();
-  for (const row of data as CloudSimulationRow[]) {
+  for (const row of (data || []) as CloudSimulationRow[]) {
     const version: SimulationVersion = {
       id: row.id,
       versionNumber: row.version_number,
@@ -149,17 +201,25 @@ export async function fetchCloudSimulationFolders(): Promise<SimulationFolder[]>
     }
   }
 
-  return Array.from(grouped.values()).sort((a, b) =>
-    b.updatedAt.localeCompare(a.updatedAt)
-  );
+  // Ensure versions inside each folder are sorted newest version first
+  for (const folder of grouped.values()) {
+    folder.versions.sort((a, b) => b.versionNumber - a.versionNumber);
+  }
+
+  return {
+    ok: true,
+    data: Array.from(grouped.values()).sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt)
+    ),
+  };
 }
 
 export async function insertCloudSimulationVersion(
   version: SimulationVersion,
   session: AuthSession
-): Promise<void> {
-  if (!supabase) return;
-  await supabase.from('simulation_versions').insert({
+): Promise<CloudResult> {
+  if (!supabase) return { ok: false, error: 'Supabase no configurado' };
+  const { error } = await supabase.from('simulation_versions').insert({
     id: version.id,
     owner_id: session.userId,
     owner_email: session.email,
@@ -175,9 +235,46 @@ export async function insertCloudSimulationVersion(
     scenarios_snapshot: version.scenariosSnapshot,
     created_at: version.createdAt,
   });
+
+  if (error) {
+    console.error('[Supabase] insertCloudSimulationVersion error:', error.message);
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
 }
 
-export async function deleteCloudSimulationVersion(versionId: string): Promise<void> {
-  if (!supabase) return;
-  await supabase.from('simulation_versions').delete().eq('id', versionId);
+export async function deleteCloudSimulationVersion(versionId: string): Promise<CloudResult> {
+  if (!supabase) return { ok: false, error: 'Supabase no configurado' };
+  const { error } = await supabase
+    .from('simulation_versions')
+    .delete()
+    .eq('id', versionId);
+
+  if (error) {
+    console.error('[Supabase] deleteCloudSimulationVersion error:', error.message);
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}
+
+export function subscribeToCloudTable(
+  table: 'loans' | 'simulation_versions' | 'profiles' | 'auth_audit_logs',
+  onChange: () => void
+): () => void {
+  if (!supabase) return () => undefined;
+  const channelName = `realtime-${table}-${Math.random().toString(36).slice(2, 8)}`;
+  const channel = supabase
+    .channel(channelName)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table },
+      () => {
+        onChange();
+      }
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
 }

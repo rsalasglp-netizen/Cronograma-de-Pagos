@@ -15,7 +15,10 @@ import {
   downloadTextFile,
   listSimulationFolders,
 } from '../storage/simulationArchive';
-import { fetchCloudSimulationFolders } from '../storage/cloudRepository';
+import {
+  fetchCloudSimulationFolders,
+  subscribeToCloudTable,
+} from '../storage/cloudRepository';
 import { CreditZoomModal, DashboardCharts } from '../components/DashboardCharts';
 
 interface DashboardViewProps {
@@ -54,17 +57,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     if (!isAdmin) return;
     setIsLoadingAdmin(true);
     try {
-      const [remoteUsers, remoteLogs, remoteFolders] = await Promise.all([
+      const [remoteUsers, remoteLogs, remoteFoldersRes] = await Promise.all([
         fetchAllProfiles(),
         fetchAuditLogs(100),
         fetchCloudSimulationFolders(),
       ]);
       setUsers(remoteUsers);
       setAuditLogs(remoteLogs);
-      if (remoteFolders.length > 0) {
-        setCloudFolders(remoteFolders);
-      } else {
-        setCloudFolders(listSimulationFolders());
+      if (remoteFoldersRes.ok && remoteFoldersRes.data) {
+        setCloudFolders(remoteFoldersRes.data);
       }
       if (onRefreshCloud) {
         await onRefreshCloud();
@@ -75,8 +76,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [isAdmin, onRefreshCloud]);
 
   useEffect(() => {
-    loadAdminData();
-  }, [loadAdminData]);
+    void loadAdminData();
+    if (!isAdmin) return;
+    const unsubProfiles = subscribeToCloudTable('profiles', () => void loadAdminData());
+    const unsubLogs = subscribeToCloudTable('auth_audit_logs', () => void loadAdminData());
+    const unsubSims = subscribeToCloudTable('simulation_versions', () => void loadAdminData());
+    return () => {
+      unsubProfiles();
+      unsubLogs();
+      unsubSims();
+    };
+  }, [isAdmin, loadAdminData]);
 
   const folders = cloudFolders;
 

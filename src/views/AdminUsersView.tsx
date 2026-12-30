@@ -4,6 +4,7 @@ import {
   AuthRole,
   AuthSession,
   AuthUserRecord,
+  deleteUserAsAdmin,
   fetchAllProfiles,
   fetchAuditLogs,
   getUserInitials,
@@ -29,6 +30,7 @@ const ACTION_LABELS: Record<AuthAuditLogEntry['action'], { label: string; cls: s
   ROLE_CHANGED: { label: 'Cambio rol', cls: 'text-indigo-700 bg-indigo-50 border-indigo-200' },
   USER_STATUS_CHANGED: { label: 'Estado cuenta', cls: 'text-amber-800 bg-amber-50 border-amber-200' },
   PROFILE_UPDATED: { label: 'Perfil editado', cls: 'text-slate-700 bg-slate-50 border-slate-200' },
+  USER_DELETED: { label: 'Usuario eliminado', cls: 'text-rose-800 bg-rose-100 border-rose-300' },
   LOAN_CREATED: { label: 'Crédito creado', cls: 'text-blue-700 bg-blue-50 border-blue-200' },
   LOAN_REVERSED: { label: 'Extorno crédito', cls: 'text-rose-700 bg-rose-50 border-rose-200' },
   PAYMENT_RECORDED: { label: 'Pago registrado', cls: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
@@ -43,6 +45,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({ session, loans }
   const [filter, setFilter] = useState<UserFilter>('TODOS');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<AuthUserRecord | null>(null);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [logFilter, setLogFilter] = useState<'TODOS' | 'EXTORNOS' | 'ACCESOS'>('TODOS');
 
@@ -145,6 +150,32 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({ session, loans }
         kind: 'err',
         text: err instanceof Error ? err.message : 'No se pudo actualizar el nombre.',
       });
+    }
+  };
+
+  const handleConfirmDeleteUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!deleteTarget) return;
+    setFeedback(null);
+    setIsDeleting(true);
+    try {
+      const updated = await deleteUserAsAdmin(deleteTarget.id, deleteReason, session);
+      setUsers(updated);
+      const updatedLogs = await fetchAuditLogs(150);
+      setLogs(updatedLogs);
+      setFeedback({
+        kind: 'ok',
+        text: `Usuario ${deleteTarget.email} eliminado definitivamente.`,
+      });
+      setDeleteTarget(null);
+      setDeleteReason('');
+    } catch (err) {
+      setFeedback({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'No se pudo eliminar el usuario.',
+      });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -431,11 +462,23 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({ session, loans }
                             onClick={() => void handleToggleStatus(u)}
                             className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                               u.isActive
-                                ? 'border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-600 hover:text-white'
+                                ? 'border-amber-200 bg-amber-50/70 text-amber-800 hover:bg-amber-600 hover:text-white'
                                 : 'border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-600 hover:text-white'
                             }`}
                           >
                             {u.isActive ? 'Suspender' : 'Reactivar'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSelf}
+                            onClick={() => {
+                              setDeleteTarget(u);
+                              setDeleteReason('');
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            title="Eliminar usuario definitivamente"
+                          >
+                            Eliminar
                           </button>
                         </div>
                       </td>
@@ -545,6 +588,16 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({ session, loans }
                               </span>
                             </p>
                           </div>
+                        ) : log.action === 'USER_DELETED' ? (
+                          <div>
+                            <p className="font-semibold text-rose-800">
+                              Cuenta eliminada: {String(d.deleted_user_name || '')} ({String(d.deleted_user_email || '')})
+                            </p>
+                            <p className="text-slate-600">
+                              Rol previo: <strong>{String(d.deleted_user_role || 'usuario')}</strong> · Motivo:{' '}
+                              <strong>{String(d.reason || '—')}</strong>
+                            </p>
+                          </div>
                         ) : Object.keys(d).length > 0 ? (
                           <span className="font-mono text-[11px] text-slate-600">
                             {JSON.stringify(d)}
@@ -561,6 +614,75 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({ session, loans }
           </table>
         </div>
       </section>
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+            <div className="bg-rose-600 text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-[22px]">person_remove</span>
+                <div>
+                  <h3 className="text-base font-bold leading-tight">Eliminar usuario</h3>
+                  <p className="text-xs text-rose-100">Acción definitiva con registro de auditoría</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                disabled={isDeleting}
+                className="p-1 rounded-lg hover:bg-white/15 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px] block">close</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmDeleteUser} className="p-6 space-y-4">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs space-y-1">
+                <p className="font-bold text-slate-900 text-sm">{deleteTarget.name}</p>
+                <p className="text-slate-600">{deleteTarget.email}</p>
+                <p className="text-slate-500">
+                  Rol: <strong className="uppercase">{deleteTarget.role}</strong>
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-900 leading-relaxed">
+                Esta acción eliminará la cuenta de <strong>Supabase Auth</strong> y todos sus créditos y simulaciones asociadas. Quedará constancia en la bitácora de auditoría.
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Motivo (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={deleteReason}
+                  onChange={(e) => setDeleteReason(e.target.value)}
+                  placeholder="Ej. Usuario de prueba o cuenta duplicada"
+                  className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                  disabled={isDeleting}
+                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-semibold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isDeleting}
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {isDeleting ? 'Eliminando...' : 'Confirmar eliminación'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -26,6 +26,7 @@ export interface AuthAuditLogEntry {
     | 'ROLE_CHANGED'
     | 'USER_STATUS_CHANGED'
     | 'PROFILE_UPDATED'
+    | 'USER_DELETED'
     | 'LOAN_CREATED'
     | 'LOAN_REVERSED'
     | 'PAYMENT_RECORDED'
@@ -54,6 +55,20 @@ export interface AuthSettings {
 const STORAGE_SETTINGS_KEY = 'cronograma_auth_settings_v1';
 const STORAGE_LOCKOUT_KEY = 'cronograma_auth_lockout_v1';
 
+const DEFAULT_PUBLIC_APP_URL =
+  'https://rsalasglp-netizen.github.io/Cronograma-de-Pagos/';
+
+function getEmailRedirectUrl(): string {
+  const configured = (import.meta.env.VITE_PUBLIC_APP_URL as string | undefined)?.trim();
+  if (configured) return configured;
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `${window.location.origin}${window.location.pathname}`;
+    }
+  }
+  return DEFAULT_PUBLIC_APP_URL;
+}
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 60_000;
 
@@ -296,10 +311,7 @@ export async function registerUser(params: {
       data: {
         full_name: cleanName,
       },
-      emailRedirectTo:
-        typeof window !== 'undefined'
-          ? `${window.location.origin}${window.location.pathname}`
-          : undefined,
+      emailRedirectTo: getEmailRedirectUrl(),
     },
   });
 
@@ -556,6 +568,36 @@ export async function updateUserFullName(
     target_user_id: targetUserId,
     new_name: cleanName,
   });
+  return fetchAllProfiles();
+}
+
+export async function deleteUserAsAdmin(
+  targetUserId: string,
+  reason: string,
+  actorSession: AuthSession
+): Promise<AuthUserRecord[]> {
+  if (!supabase) throw new Error('Base de datos Supabase no configurada.');
+  if (actorSession.role !== 'admin') {
+    throw new Error('Solo un administrador puede eliminar usuarios.');
+  }
+  if (targetUserId === actorSession.userId) {
+    throw new Error('No puedes eliminar tu propia cuenta de administrador.');
+  }
+
+  const { data, error } = await supabase.functions.invoke('admin-delete-user', {
+    body: {
+      userId: targetUserId,
+      reason: reason.trim() || 'Eliminado por administrador',
+    },
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Error al eliminar el usuario en el servidor.');
+  }
+  if ((data as { error?: string } | null)?.error) {
+    throw new Error((data as { error: string }).error);
+  }
+
   return fetchAllProfiles();
 }
 

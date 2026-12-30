@@ -20,6 +20,7 @@ interface ScheduleViewProps {
   isLiveConnected?: boolean;
   onGoToCalculator?: () => void;
   onRequestExtorno?: (loan: Loan) => void;
+  onRequestEdit?: (loan: Loan) => void;
 }
 
 export const ScheduleView: React.FC<ScheduleViewProps> = ({
@@ -36,6 +37,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   isLiveConnected,
   onGoToCalculator,
   onRequestExtorno,
+  onRequestEdit,
 }) => {
   const [showControls, setShowControls] = useState(false);
   const overdueCount = loan.cuotas.filter((c) => c.status === 'VENCIDO').length;
@@ -94,6 +96,16 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {loan.terms && onRequestEdit && (
+                <button
+                  type="button"
+                  onClick={() => onRequestEdit(loan)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-600 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span className="material-symbols-outlined text-[15px]">edit</span>
+                  Editar préstamo
+                </button>
+              )}
               {!isLiveConnected && onRequestExtorno && (
                 <button
                   type="button"

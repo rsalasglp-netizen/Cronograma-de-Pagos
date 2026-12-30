@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Cuota, Loan, PaymentEvent, PaymentEventType, TabType } from './types';
+import { Cuota, Loan, LoanTerms, PaymentEvent, PaymentEventType, TabType } from './types';
 import { INITIAL_LOANS } from './data/mockLoans';
 import {
   allocatePayment,
+  formatIsoToDisplay,
   getTodayIso,
   recalculateLoanFromEvents,
   round2,
@@ -31,6 +32,7 @@ import { CalculatorDraftState, CalculatorView } from './views/CalculatorView';
 import { HistoryView } from './views/HistoryView';
 import { AdminUsersView } from './views/AdminUsersView';
 import { ExtornoModal } from './components/ExtornoModal';
+import { EditLoanModal } from './components/EditLoanModal';
 import { PaymentModal } from './components/PaymentModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { PdfModal } from './components/PdfModal';
@@ -157,6 +159,7 @@ export default function App() {
   const [isSimulateModalOpen, setIsSimulateModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [extornoTargetLoan, setExtornoTargetLoan] = useState<Loan | null>(null);
+  const [editTargetLoan, setEditTargetLoan] = useState<Loan | null>(null);
 
   const handleLogout = useCallback(
     (reason: 'inactivity' | 'manual' = 'manual') => {
@@ -480,6 +483,64 @@ export default function App() {
     );
   };
 
+  // Edit an existing loan's terms (start date, amount, rate, term, etc.) and recalculate schedule
+  const handleUpdateLoan = async (
+    target: Loan,
+    updatedTerms: LoanTerms,
+    meta: { title: string; category: string; reason: string }
+  ) => {
+    const prevTerms = target.terms;
+    const updatedLoan: Loan = {
+      ...target,
+      title: meta.title,
+      category: meta.category,
+      currency: updatedTerms.currency,
+      totalAmount: updatedTerms.principal,
+      startDate: formatIsoToDisplay(updatedTerms.firstDueDate),
+      terms: updatedTerms,
+    };
+    const recalculated = recalculateLoanFromEvents(updatedLoan, target.asOfDate);
+
+    // Keep calculator draft in sync when editing the live loan
+    if (target.id === LIVE_LOAN_ID) {
+      setCalculatorDraft((prev) => ({
+        personName: prev?.personName || session.name,
+        customTitle: meta.title,
+        isTitleManual: true,
+        terms: updatedTerms,
+        selectedSystem: updatedTerms.amortizationSystem,
+        selectedScenarioId: prev?.selectedScenarioId || 'bullet',
+        simulatedDelayMonths: prev?.simulatedDelayMonths || 0,
+      }));
+    } else if (session) {
+      const saveRes = await upsertCloudLoan(recalculated, session);
+      if (!saveRes.ok) {
+        throw new Error(saveRes.error || 'No se pudo guardar los cambios en Supabase.');
+      }
+      void logAuditEvent(session, 'LOAN_UPDATED', {
+        loan_id: recalculated.id,
+        code_number: recalculated.codeNumber,
+        title: recalculated.title,
+        prev_amount: prevTerms?.principal ?? target.totalAmount,
+        next_amount: updatedTerms.principal,
+        prev_currency: prevTerms?.currency ?? target.currency,
+        next_currency: updatedTerms.currency,
+        prev_rate: prevTerms?.rate ?? target.annualRate,
+        next_rate: updatedTerms.rate,
+        prev_rate_period: prevTerms?.ratePeriod ?? target.rateType,
+        next_rate_period: updatedTerms.ratePeriod,
+        prev_first_due_date: prevTerms?.firstDueDate ?? target.startDate,
+        next_first_due_date: updatedTerms.firstDueDate,
+        prev_term_months: prevTerms?.termMonths,
+        next_term_months: updatedTerms.termMonths,
+        reason: meta.reason || 'Actualización manual de condiciones',
+      });
+    }
+
+    setLoans((prev) => prev.map((l) => (l.id === target.id ? recalculated : l)));
+    showSyncToast('ok', `Préstamo actualizado: ${recalculated.codeNumber} · ${recalculated.title}`);
+  };
+
   // Reverse / delete a credit as an auditable EXTORNO
   const handleReverseLoan = async (target: Loan, reason: string) => {
     if (!session) throw new Error('Sesión no activa.');
@@ -696,6 +757,7 @@ export default function App() {
               onChangeTermMonths={handleChangeTermMonths}
               onResetEvents={handleResetLoanEvents}
               onRequestExtorno={(loan) => setExtornoTargetLoan(loan)}
+              onRequestEdit={(loan) => setEditTargetLoan(loan)}
             />
           )}
 
@@ -705,6 +767,7 @@ export default function App() {
               session={session}
               onRefreshCloud={syncLoansFromCloud}
               onRequestExtorno={(loan) => setExtornoTargetLoan(loan)}
+              onRequestEdit={(loan) => setEditTargetLoan(loan)}
               onSelectLoanAndNavigate={(id) => {
                 setSelectedLoanId(id);
                 setActiveTab('payments');
@@ -797,6 +860,16 @@ export default function App() {
           loan={extornoTargetLoan}
           onClose={() => setExtornoTargetLoan(null)}
           onConfirm={handleReverseLoan}
+        />
+      )}
+
+      {editTargetLoan && (
+        <EditLoanModal
+          loan={editTargetLoan}
+          onClose={() => setEditTargetLoan(null)}
+          onSave={(updatedTerms, meta) =>
+            handleUpdateLoan(editTargetLoan, updatedTerms, meta)
+          }
         />
       )}
 

@@ -32,6 +32,7 @@ const ACTION_LABELS: Record<AuthAuditLogEntry['action'], { label: string; cls: s
   PROFILE_UPDATED: { label: 'Perfil editado', cls: 'text-slate-700 bg-slate-50 border-slate-200' },
   USER_DELETED: { label: 'Usuario eliminado', cls: 'text-rose-800 bg-rose-100 border-rose-300' },
   LOAN_CREATED: { label: 'Crédito creado', cls: 'text-blue-700 bg-blue-50 border-blue-200' },
+  LOAN_UPDATED: { label: 'Crédito editado', cls: 'text-sky-700 bg-sky-50 border-sky-200' },
   LOAN_REVERSED: { label: 'Extorno crédito', cls: 'text-rose-700 bg-rose-50 border-rose-200' },
   PAYMENT_RECORDED: { label: 'Pago registrado', cls: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
   SIMULATION_SAVED: { label: 'Simulación', cls: 'text-violet-700 bg-violet-50 border-violet-200' },
@@ -586,6 +587,25 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({ session, loans }
                               <span className="font-mono">
                                 {formatMoney(Number(d.remaining_amount) || 0, String(d.currency || 'S/'))}
                               </span>
+                            </p>
+                          </div>
+                        ) : log.action === 'LOAN_UPDATED' ? (
+                          <div>
+                            <p className="font-semibold text-sky-800">
+                              {String(d.code_number || '')} · {String(d.title || '')}
+                            </p>
+                            <p className="text-slate-600">
+                              Monto:{' '}
+                              <span className="font-mono">
+                                {formatMoney(Number(d.prev_amount) || 0, String(d.prev_currency || 'S/'))}
+                              </span>{' '}
+                              →{' '}
+                              <span className="font-mono font-semibold">
+                                {formatMoney(Number(d.next_amount) || 0, String(d.next_currency || 'S/'))}
+                              </span>{' '}
+                              · Tasa: <strong>{String(d.prev_rate ?? '—')}% → {String(d.next_rate ?? '—')}%</strong> · Inicio:{' '}
+                              <strong>{String(d.prev_first_due_date || '—')} → {String(d.next_first_due_date || '—')}</strong>
+                              {d.reason ? ` · Motivo: ${String(d.reason)}` : ''}
                             </p>
                           </div>
                         ) : log.action === 'USER_DELETED' ? (

@@ -28,6 +28,7 @@ interface DashboardViewProps {
   onOpenCalculator: () => void;
   onRefreshCloud?: () => Promise<void>;
   onRequestExtorno?: (loan: Loan) => void;
+  onRequestEdit?: (loan: Loan) => void;
 }
 
 type AdminSection = 'creditos' | 'ingresos' | 'pagos' | 'usuarios' | 'simulaciones';
@@ -40,6 +41,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenCalculator,
   onRefreshCloud,
   onRequestExtorno,
+  onRequestEdit,
 }) => {
   const isAdmin = session.role === 'admin';
   const [adminSection, setAdminSection] = useState<AdminSection>('creditos');
@@ -560,6 +562,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                   >
                                     Revisar
                                   </button>
+                                  {loan.terms && onRequestEdit && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onRequestEdit(loan)}
+                                      className="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50/70 text-sky-700 hover:bg-sky-600 hover:text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1"
+                                      title="Modificar fecha, monto o porcentaje"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">edit</span>
+                                      Editar
+                                    </button>
+                                  )}
                                   {loan.id !== 'loan-excel-base' && onRequestExtorno && (
                                     <button
                                       type="button"

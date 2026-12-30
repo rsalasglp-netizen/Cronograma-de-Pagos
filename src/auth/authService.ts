@@ -28,6 +28,7 @@ export interface AuthAuditLogEntry {
     | 'PROFILE_UPDATED'
     | 'USER_DELETED'
     | 'LOAN_CREATED'
+    | 'LOAN_UPDATED'
     | 'LOAN_REVERSED'
     | 'PAYMENT_RECORDED'
     | 'SIMULATION_SAVED';

@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   AuthSession,
-  activateGoogleAccountLocalPassword,
   evaluatePasswordStrength,
-  getRegisteredUsers,
   getRemainingLockoutSeconds,
-  getUserInitials,
-  isWebCryptoAvailable,
+  isSupabaseConfigured,
   loginWithCredentials,
   registerUser,
 } from '../auth/authService';
@@ -16,29 +13,28 @@ interface LoginScreenProps {
   lockReason?: 'inactivity' | 'manual' | null;
 }
 
-type AuthMode = 'login' | 'register' | 'activate-google';
+type AuthMode = 'login' | 'register';
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
   onAuthenticated,
   lockReason,
 }) => {
-  const registeredUsers = getRegisteredUsers();
   const [mode, setMode] = useState<AuthMode>('login');
 
   const [name, setName] = useState('');
-  const [email, setEmail] = useState(registeredUsers[0]?.email || '');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isExited, setIsExited] = useState(false);
   const [lockoutSeconds, setLockoutSeconds] = useState<number>(() =>
     getRemainingLockoutSeconds()
   );
 
-  const cryptoReady = isWebCryptoAvailable();
   const strength = evaluatePasswordStrength(password);
 
   useEffect(() => {
@@ -56,6 +52,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
     setError(null);
+    setInfoMessage(null);
     setPassword('');
     setConfirmPassword('');
   };
@@ -64,61 +61,52 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setName('');
     setPassword('');
     setConfirmPassword('');
-    setRememberMe(false);
     setShowPassword(false);
     setError(null);
+    setInfoMessage(null);
     setIsExited(true);
-  };
-
-  const handleSelectQuickAccount = (accountEmail: string, needsSetup?: boolean) => {
-    setEmail(accountEmail);
-    setError(null);
-    setPassword('');
-    setConfirmPassword('');
-    setMode(needsSetup ? 'activate-google' : 'login');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoMessage(null);
 
-    if (!cryptoReady) {
-      setError('Este navegador no dispone de cifrado Web Crypto (usa localhost o HTTPS).');
+    if (!isSupabaseConfigured) {
+      setError('Falta configurar la conexión a Supabase (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY).');
       return;
     }
 
-    if ((mode === 'register' || mode === 'activate-google') && password !== confirmPassword) {
+    if (mode === 'register' && password !== confirmPassword) {
       setError('Las contraseñas no coinciden.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      let session: AuthSession;
       if (mode === 'register') {
-        session = await registerUser({ name, email, password, rememberMe });
-      } else if (mode === 'activate-google') {
-        session = await activateGoogleAccountLocalPassword({
-          email,
-          password,
-          rememberMe,
-        });
+        const result = await registerUser({ name, email, password, rememberMe });
+        if (result.needsEmailConfirmation) {
+          setInfoMessage(
+            '¡Cuenta creada! Revisa tu correo electrónico para confirmarla y luego inicia sesión.'
+          );
+          setMode('login');
+          setPassword('');
+          setConfirmPassword('');
+          return;
+        }
+        if (result.session) {
+          onAuthenticated(result.session);
+        }
       } else {
-        session = await loginWithCredentials({ email, password, rememberMe });
+        const session = await loginWithCredentials({ email, password, rememberMe });
+        onAuthenticated(session);
       }
-      onAuthenticated(session);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'No se pudo validar el acceso.';
-      if (msg === 'GOOGLE_NEEDS_SETUP') {
-        setMode('activate-google');
-        setPassword('');
-        setConfirmPassword('');
-        setError(null);
-      } else {
-        setError(msg);
-        setLockoutSeconds(getRemainingLockoutSeconds());
-        setPassword('');
-      }
+      setError(msg);
+      setLockoutSeconds(getRemainingLockoutSeconds());
+      setPassword('');
     } finally {
       setIsSubmitting(false);
     }
@@ -175,41 +163,41 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 Gestiona préstamos, cuotas y simulaciones con claridad.
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Un espacio ordenado para proyectar escenarios, registrar pagos parciales o completos y llevar el seguimiento real de cada crédito.
+                Todos tus usuarios, ingresos, créditos y simulaciones sincronizados en la nube con Supabase PostgreSQL y seguridad por roles.
               </p>
             </div>
 
             <div className="space-y-4 pt-2 border-t border-white/10">
               <div className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-blue-400 text-[20px] mt-0.5 shrink-0">
-                  calculate
+                  cloud_done
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-white">Simulador comparativo</p>
+                  <p className="text-sm font-semibold text-white">Base de datos centralizada</p>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Compara solo interés, sistema francés, alemán y adelantos al instante.
+                    Revisa usuarios registrados e ingresos desde cualquier dispositivo.
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-emerald-400 text-[20px] mt-0.5 shrink-0">
-                  calendar_month
+                  verified_user
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-white">Control real de cuotas</p>
+                  <p className="text-sm font-semibold text-white">Seguridad por roles (RLS)</p>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Registra pagos parciales, intereses diferidos y emisión de comprobantes.
+                    El primer usuario registrado recibe rol Administrador automáticamente.
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-amber-300 text-[20px] mt-0.5 shrink-0">
-                  folder_copy
+                  calculate
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-white">Historial por cliente</p>
+                  <p className="text-sm font-semibold text-white">Simulador y control real</p>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Guarda versiones organizadas por persona y exporta reportes en un clic.
+                    Compara modalidades, registra pagos parciales y guarda versiones.
                   </p>
                 </div>
               </div>
@@ -217,7 +205,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           <p className="text-xs text-slate-400 pt-8">
-            Acceso local protegido · Cifrado PBKDF2-SHA256
+            Supabase Auth · PostgreSQL con Row Level Security
           </p>
         </div>
 
@@ -239,18 +227,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
             <div>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                {mode === 'login'
-                  ? 'Bienvenido de nuevo'
-                  : mode === 'activate-google'
-                  ? 'Activa tu acceso local'
-                  : 'Crea tu cuenta'}
+                {mode === 'login' ? 'Bienvenido de nuevo' : 'Crea tu cuenta'}
               </h1>
               <p className="text-sm text-slate-500 mt-1">
                 {mode === 'login'
-                  ? 'Ingresa tus credenciales para acceder a tus cronogramas.'
-                  : mode === 'activate-google'
-                  ? 'Define una clave local exclusiva para tu cuenta vinculada.'
-                  : 'Registra un nuevo usuario para gestionar tus préstamos.'}
+                  ? 'Ingresa tus credenciales para acceder a tus cronogramas sincronizados.'
+                  : 'Registra un usuario. La primera cuenta creada será Administrador.'}
               </p>
             </div>
 
@@ -261,7 +243,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 id="tab-auth-login"
                 onClick={() => switchMode('login')}
                 className={`py-2.5 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                  mode === 'login' || mode === 'activate-google'
+                  mode === 'login'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
@@ -283,7 +265,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </div>
 
             {/* Notices & Alerts */}
-            {lockReason === 'inactivity' && !error && (
+            {lockReason === 'inactivity' && !error && !infoMessage && (
               <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs font-medium text-amber-900 flex items-center gap-2.5">
                 <span className="material-symbols-outlined text-amber-600 text-[18px] shrink-0">
                   schedule
@@ -292,56 +274,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </div>
             )}
 
-            {/* Quick Account Picker */}
-            {(mode === 'login' || mode === 'activate-google') && registeredUsers.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-500">Cuentas guardadas</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {registeredUsers.map((u) => {
-                    const isSelected = email.trim().toLowerCase() === u.email.toLowerCase();
-                    return (
-                      <button
-                        key={u.id}
-                        type="button"
-                        onClick={() => handleSelectQuickAccount(u.email, u.needsPasswordSetup)}
-                        className={`w-full px-3 py-2.5 rounded-xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/20'
-                            : 'border-slate-200 bg-slate-50/60 hover:bg-slate-50 hover:border-slate-300'
-                        }`}
-                      >
-                        <div
-                          className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
-                            isSelected
-                              ? 'bg-blue-600 text-white'
-                              : 'bg-slate-200 text-slate-700'
-                          }`}
-                        >
-                          {getUserInitials(u.name)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold text-slate-900 truncate">
-                            {u.name}
-                          </p>
-                          <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
-                          <p className="text-[11px] font-medium text-blue-600 mt-0.5">
-                            {u.provider === 'google'
-                              ? u.needsPasswordSetup
-                                ? 'Google · Activar clave'
-                                : 'Google'
-                              : 'Cuenta local'}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {mode === 'activate-google' && (
-              <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 leading-relaxed">
-                <strong className="font-semibold">Cuenta Google ({email}):</strong> crea una contraseña exclusiva para esta app (no uses tu clave real de Google). Luego ingresarás con tu correo y esa clave.
+            {infoMessage && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-medium text-emerald-900 flex items-center gap-2">
+                <span className="material-symbols-outlined text-emerald-600 text-[18px] shrink-0">
+                  check_circle
+                </span>
+                {infoMessage}
               </div>
             )}
 
@@ -376,7 +314,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Ej. Roberto Salas"
+                    placeholder="Ej. María López"
                     className="w-full text-sm text-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none transition-all"
                   />
                 </div>
@@ -396,9 +334,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  readOnly={mode === 'activate-google'}
                   placeholder="usuario@correo.com"
-                  className="w-full text-sm text-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none read-only:bg-slate-50 read-only:text-slate-500 transition-all"
+                  className="w-full text-sm text-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none transition-all"
                 />
               </div>
 
@@ -407,7 +344,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   htmlFor="auth-password"
                   className="text-xs font-semibold text-slate-700 block mb-1.5"
                 >
-                  {mode === 'activate-google' ? 'Nueva contraseña local' : 'Contraseña'}
+                  Contraseña
                 </label>
                 <div className="relative">
                   <input
@@ -435,7 +372,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   </button>
                 </div>
 
-                {mode !== 'login' && password.length > 0 && (
+                {mode === 'register' && password.length > 0 && (
                   <div className="mt-2 space-y-1.5">
                     <div className="grid grid-cols-4 gap-1.5">
                       {[1, 2, 3, 4].map((step) => (
@@ -454,7 +391,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 )}
               </div>
 
-              {(mode === 'register' || mode === 'activate-google') && (
+              {mode === 'register' && (
                 <div>
                   <label
                     htmlFor="auth-confirm-password"
@@ -483,7 +420,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 rounded border-slate-300 text-blue-600 accent-blue-600 cursor-pointer"
                 />
-                Mantener sesión iniciada durante 7 días en este equipo
+                Mantener sesión iniciada en este navegador
               </label>
             </div>
           </div>
@@ -511,8 +448,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 ? 'Validando...'
                 : mode === 'register'
                 ? 'Crear cuenta e ingresar'
-                : mode === 'activate-google'
-                ? 'Activar e ingresar'
                 : 'Ingresar'}
             </button>
           </div>

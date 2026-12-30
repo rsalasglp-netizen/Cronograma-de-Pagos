@@ -1,4 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AuthSession, logAuditEvent } from '../auth/authService';
+import {
+  deleteCloudSimulationVersion,
+  fetchCloudSimulationFolders,
+  insertCloudSimulationVersion,
+} from '../storage/cloudRepository';
 import {
   AmortizationSystem,
   CapitalPrepayment,
@@ -40,6 +46,7 @@ export interface CalculatorDraftState {
 interface CalculatorViewProps {
   defaultPersonName: string;
   createdByEmail: string;
+  session?: AuthSession;
   initialDraft?: CalculatorDraftState | null;
   onLiveSync?: (draft: CalculatorDraftState & { effectiveTitle: string }) => void;
   onAddSimulatedLoan: (loan: Loan) => void;
@@ -50,6 +57,7 @@ type ResultTab = 'schedule' | 'compare' | 'folders';
 export const CalculatorView: React.FC<CalculatorViewProps> = ({
   defaultPersonName,
   createdByEmail,
+  session,
   initialDraft,
   onLiveSync,
   onAddSimulatedLoan,
@@ -310,6 +318,19 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
     [personName, folders]
   );
 
+  useEffect(() => {
+    let active = true;
+    fetchCloudSimulationFolders().then((remote) => {
+      if (active && remote.length > 0) {
+        setFolders(remote);
+        setSelectedFolderKey((prev) => prev || remote[0].folderKey);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleSaveVersionOnly = (): SimulationVersion => {
     const saved = saveSimulationVersion({
       personName,
@@ -322,8 +343,36 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
       scenarios,
     });
     const refreshed = listSimulationFolders();
-    setFolders(refreshed);
+    setFolders((prev) => {
+      const merged = new Map<string, SimulationFolder>();
+      for (const f of [...refreshed, ...prev]) {
+        const existing = merged.get(f.folderKey);
+        if (!existing) {
+          merged.set(f.folderKey, f);
+        } else {
+          const seen = new Set(existing.versions.map((v) => v.id));
+          const extra = f.versions.filter((v) => !seen.has(v.id));
+          merged.set(f.folderKey, {
+            ...existing,
+            versions: [...existing.versions, ...extra].sort((a, b) =>
+              b.createdAt.localeCompare(a.createdAt)
+            ),
+          });
+        }
+      }
+      return Array.from(merged.values()).sort((a, b) =>
+        b.updatedAt.localeCompare(a.updatedAt)
+      );
+    });
     setSelectedFolderKey(saved.folderKey);
+    if (session) {
+      void insertCloudSimulationVersion(saved, session);
+      void logAuditEvent(session, 'SIMULATION_SAVED', {
+        person: saved.personName,
+        version: saved.versionLabel,
+        title: saved.title,
+      });
+    }
     setVersionNotice(
       `Versión ${saved.versionLabel} guardada en "${saved.personName}".`
     );
@@ -388,7 +437,16 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
 
   const handleDeleteVersion = (folderKey: string, versionId: string) => {
     const next = deleteSimulationVersion(folderKey, versionId);
-    setFolders(next);
+    setFolders((prev) =>
+      prev
+        .map((f) =>
+          f.folderKey === folderKey
+            ? { ...f, versions: f.versions.filter((v) => v.id !== versionId) }
+            : f
+        )
+        .filter((f) => f.versions.length > 0)
+    );
+    void deleteCloudSimulationVersion(versionId);
     if (!next.some((f) => f.folderKey === selectedFolderKey)) {
       setSelectedFolderKey(next[0]?.folderKey || null);
     }

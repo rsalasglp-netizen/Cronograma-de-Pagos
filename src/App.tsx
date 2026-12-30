@@ -9,11 +9,14 @@ import {
 } from './domain/loanEngine';
 import {
   AuthSession,
-  clearSession,
-  getActiveSession,
   getAuthSettings,
   getUserInitials,
+  logAuditEvent,
+  restoreSupabaseSession,
+  signOutUser,
 } from './auth/authService';
+import { fetchCloudLoans, upsertCloudLoan } from './storage/cloudRepository';
+import { supabase } from './lib/supabaseClient';
 import { LoginScreen } from './components/LoginScreen';
 import { Header } from './components/Header';
 import { BottomNav, NAV_ITEMS } from './components/BottomNav';
@@ -36,7 +39,8 @@ const TAB_TITLES: Record<TabType, string> = {
 };
 
 export default function App() {
-  const [session, setSession] = useState<AuthSession | null>(() => getActiveSession());
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [isBooting, setIsBooting] = useState<boolean>(true);
   const [lockReason, setLockReason] = useState<'inactivity' | 'manual' | null>(null);
   const [inactivityMinutes, setInactivityMinutes] = useState<number>(
     () => getAuthSettings().inactivityMinutes
@@ -47,6 +51,50 @@ export default function App() {
   const [calculatorDraft, setCalculatorDraft] = useState<CalculatorDraftState | null>(null);
   const [selectedLoanId, setSelectedLoanId] = useState<string>(LIVE_LOAN_ID);
   const [activeTab, setActiveTab] = useState<TabType>('calculator');
+
+  // Restore Supabase session on boot
+  useEffect(() => {
+    let active = true;
+    restoreSupabaseSession()
+      .then((restored) => {
+        if (active) setSession(restored);
+      })
+      .finally(() => {
+        if (active) setIsBooting(false);
+      });
+
+    const sub = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setSession(null);
+      }
+    });
+
+    return () => {
+      active = false;
+      sub?.data.subscription.unsubscribe();
+    };
+  }, []);
+
+  const syncLoansFromCloud = useCallback(async () => {
+    if (!session) return;
+    const remote = await fetchCloudLoans();
+    if (remote.length > 0) {
+      setLoans((prev) => {
+        const liveLoan = prev.find((l) => l.id === LIVE_LOAN_ID) || INITIAL_LOANS[0];
+        const remoteMap = new Map(remote.map((r) => [r.id, r]));
+        // Keep live draft loan if not overwritten, merge remote loans + remaining demo loans
+        const mergedRemote = remote.filter((r) => r.id !== LIVE_LOAN_ID);
+        const liveFromRemote = remoteMap.get(LIVE_LOAN_ID);
+        return [liveFromRemote || liveLoan, ...mergedRemote];
+      });
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (session) {
+      void syncLoansFromCloud();
+    }
+  }, [session, syncLoansFromCloud]);
 
   // Modal states
   const [payModalCuota, setPayModalCuota] = useState<Cuota | null>(null);
@@ -59,17 +107,20 @@ export default function App() {
   const [isSimulateModalOpen, setIsSimulateModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
-  const handleLogout = useCallback((reason: 'inactivity' | 'manual' = 'manual') => {
-    clearSession();
-    setIsProfileModalOpen(false);
-    setPayModalCuota(null);
-    setReceiptModalData(null);
-    setIsPdfModalOpen(false);
-    setIsInfoModalOpen(false);
-    setIsSimulateModalOpen(false);
-    setLockReason(reason);
-    setSession(null);
-  }, []);
+  const handleLogout = useCallback(
+    (reason: 'inactivity' | 'manual' = 'manual') => {
+      void signOutUser(session);
+      setIsProfileModalOpen(false);
+      setPayModalCuota(null);
+      setReceiptModalData(null);
+      setIsPdfModalOpen(false);
+      setIsInfoModalOpen(false);
+      setIsSimulateModalOpen(false);
+      setLockReason(reason);
+      setSession(null);
+    },
+    [session]
+  );
 
   // Live sync from the main Calculator ("hoja principal") into the main Pagos schedule
   const handleCalculatorLiveSync = useCallback(
@@ -127,6 +178,20 @@ export default function App() {
       events.forEach((evt) => window.removeEventListener(evt, resetTimer));
     };
   }, [session, inactivityMinutes, handleLogout]);
+
+  // Booting state while verifying cloud session
+  if (isBooting) {
+    return (
+      <div className="min-h-screen bg-[#f5f7fb] flex items-center justify-center p-4 font-sans">
+        <div className="text-center space-y-3">
+          <div className="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto animate-pulse">
+            <span className="material-symbols-outlined text-[24px]">account_balance_wallet</span>
+          </div>
+          <p className="text-sm font-semibold text-slate-600">Conectando con la base de datos...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Auth Gate
   if (!session) {
@@ -257,7 +322,18 @@ export default function App() {
           events: [...(loan.events || []), newEvent],
         };
 
-        return recalculateLoanFromEvents(updatedLoan, loan.asOfDate);
+        const recalculated = recalculateLoanFromEvents(updatedLoan, loan.asOfDate);
+        if (session) {
+          void upsertCloudLoan(recalculated, session);
+          void logAuditEvent(session, 'PAYMENT_RECORDED', {
+            loan_id: recalculated.id,
+            title: recalculated.title,
+            cuota: paymentDetails.cuotaNumber,
+            amount: paymentDetails.amountPaid,
+            type: paymentDetails.paymentType,
+          });
+        }
+        return recalculated;
       })
     );
   };
@@ -323,6 +399,15 @@ export default function App() {
     setLoans((prev) => [newLoan, ...prev]);
     setSelectedLoanId(newLoan.id);
     setActiveTab('payments');
+    if (session) {
+      void upsertCloudLoan(newLoan, session);
+      void logAuditEvent(session, 'LOAN_CREATED', {
+        loan_id: newLoan.id,
+        title: newLoan.title,
+        amount: newLoan.totalAmount,
+        currency: newLoan.currency,
+      });
+    }
   };
 
   const userInitials = getUserInitials(session.name);
@@ -497,6 +582,7 @@ export default function App() {
             <DashboardView
               loans={loans}
               session={session}
+              onRefreshCloud={syncLoansFromCloud}
               onSelectLoanAndNavigate={(id) => {
                 setSelectedLoanId(id);
                 setActiveTab('payments');
@@ -509,6 +595,7 @@ export default function App() {
             <CalculatorView
               defaultPersonName={session.name}
               createdByEmail={session.email}
+              session={session}
               initialDraft={calculatorDraft}
               onLiveSync={handleCalculatorLiveSync}
               onAddSimulatedLoan={handleAddSimulatedLoan}

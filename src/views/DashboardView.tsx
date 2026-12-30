@@ -1,17 +1,21 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loan } from '../types';
 import {
+  AuthAuditLogEntry,
   AuthRole,
   AuthSession,
   AuthUserRecord,
-  getRegisteredUsers,
+  fetchAllProfiles,
+  fetchAuditLogs,
   updateUserRole,
 } from '../auth/authService';
 import { formatIsoToDisplay, formatMoney } from '../domain/loanEngine';
 import {
+  SimulationFolder,
   downloadTextFile,
   listSimulationFolders,
 } from '../storage/simulationArchive';
+import { fetchCloudSimulationFolders } from '../storage/cloudRepository';
 import { CreditZoomModal, DashboardCharts } from '../components/DashboardCharts';
 
 interface DashboardViewProps {
@@ -19,9 +23,10 @@ interface DashboardViewProps {
   session: AuthSession;
   onSelectLoanAndNavigate: (loanId: string) => void;
   onOpenCalculator: () => void;
+  onRefreshCloud?: () => Promise<void>;
 }
 
-type AdminSection = 'creditos' | 'pagos' | 'usuarios' | 'simulaciones';
+type AdminSection = 'creditos' | 'ingresos' | 'pagos' | 'usuarios' | 'simulaciones';
 type StatusFilter = 'TODOS' | 'EN CURSO' | 'EN MORA' | 'FINALIZADO' | 'CON_FALTANTES';
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -29,17 +34,51 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   session,
   onSelectLoanAndNavigate,
   onOpenCalculator,
+  onRefreshCloud,
 }) => {
   const isAdmin = session.role === 'admin';
   const [adminSection, setAdminSection] = useState<AdminSection>('creditos');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('TODOS');
   const [currencyFilter, setCurrencyFilter] = useState<'TODAS' | 'S/' | 'US$'>('TODAS');
-  const [users, setUsers] = useState<AuthUserRecord[]>(() => getRegisteredUsers());
+  const [users, setUsers] = useState<AuthUserRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuthAuditLogEntry[]>([]);
+  const [cloudFolders, setCloudFolders] = useState<SimulationFolder[]>(() =>
+    listSimulationFolders()
+  );
+  const [isLoadingAdmin, setIsLoadingAdmin] = useState(false);
   const [adminMessage, setAdminMessage] = useState<string | null>(null);
   const [zoomedLoan, setZoomedLoan] = useState<Loan | null>(null);
 
-  const folders = useMemo(() => listSimulationFolders(), []);
+  const loadAdminData = useCallback(async () => {
+    if (!isAdmin) return;
+    setIsLoadingAdmin(true);
+    try {
+      const [remoteUsers, remoteLogs, remoteFolders] = await Promise.all([
+        fetchAllProfiles(),
+        fetchAuditLogs(100),
+        fetchCloudSimulationFolders(),
+      ]);
+      setUsers(remoteUsers);
+      setAuditLogs(remoteLogs);
+      if (remoteFolders.length > 0) {
+        setCloudFolders(remoteFolders);
+      } else {
+        setCloudFolders(listSimulationFolders());
+      }
+      if (onRefreshCloud) {
+        await onRefreshCloud();
+      }
+    } finally {
+      setIsLoadingAdmin(false);
+    }
+  }, [isAdmin, onRefreshCloud]);
+
+  useEffect(() => {
+    loadAdminData();
+  }, [loadAdminData]);
+
+  const folders = cloudFolders;
 
   // Global Portfolio KPIs
   const totalDebt = loans.reduce((acc, l) => acc + l.remainingAmount, 0);
@@ -106,12 +145,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     [loans]
   );
 
-  const handleToggleRole = (target: AuthUserRecord) => {
+  const handleToggleRole = async (target: AuthUserRecord) => {
     setAdminMessage(null);
     const nextRole: AuthRole = target.role === 'admin' ? 'usuario' : 'admin';
     try {
-      const updated = updateUserRole(target.id, nextRole, session);
+      const updated = await updateUserRole(target.id, nextRole, session);
       setUsers(updated);
+      const latestLogs = await fetchAuditLogs(100);
+      setAuditLogs(latestLogs);
       setAdminMessage(`Rol de ${target.email} actualizado a ${nextRole}.`);
     } catch (err) {
       setAdminMessage(
@@ -277,35 +318,49 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {isAdmin ? (
         <section className="surface-card overflow-hidden">
           {/* Sub-navigation Tabs */}
-          <div className="flex overflow-x-auto border-b border-slate-200/80 px-4 pt-3 gap-1 no-scrollbar bg-slate-50/50">
-            {(
-              [
-                { id: 'creditos', label: `Créditos (${loans.length})`, icon: 'table_view' },
-                { id: 'pagos', label: `Auditoría de pagos (${allPaymentEvents.length})`, icon: 'receipt_long' },
-                { id: 'usuarios', label: `Usuarios y roles (${users.length})`, icon: 'admin_panel_settings' },
-                { id: 'simulaciones', label: `Carpetas (${folders.length})`, icon: 'folder' },
-              ] as const
-            ).map((tab) => {
-              const active = adminSection === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setAdminSection(tab.id);
-                    setAdminMessage(null);
-                  }}
-                  className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
-                    active
-                      ? 'border-blue-600 text-blue-600 bg-white rounded-t-xl'
-                      : 'border-transparent text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
-                  {tab.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-4 pt-3 bg-slate-50/50">
+            <div className="flex overflow-x-auto gap-1 no-scrollbar">
+              {(
+                [
+                  { id: 'creditos', label: `Créditos (${loans.length})`, icon: 'table_view' },
+                  { id: 'ingresos', label: `Ingresos (${auditLogs.length})`, icon: 'history' },
+                  { id: 'pagos', label: `Pagos (${allPaymentEvents.length})`, icon: 'receipt_long' },
+                  { id: 'usuarios', label: `Usuarios (${users.length})`, icon: 'admin_panel_settings' },
+                  { id: 'simulaciones', label: `Carpetas (${folders.length})`, icon: 'folder' },
+                ] as const
+              ).map((tab) => {
+                const active = adminSection === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setAdminSection(tab.id);
+                      setAdminMessage(null);
+                    }}
+                    className={`px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
+                      active
+                        ? 'border-blue-600 text-blue-600 bg-white rounded-t-xl'
+                        : 'border-transparent text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={loadAdminData}
+              disabled={isLoadingAdmin}
+              className="mb-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <span className={`material-symbols-outlined text-[15px] ${isLoadingAdmin ? 'animate-spin' : ''}`}>
+                refresh
+              </span>
+              {isLoadingAdmin ? 'Sincronizando...' : 'Actualizar'}
+            </button>
           </div>
 
           <div className="p-6 space-y-5">
@@ -505,6 +560,75 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             )}
 
+            {/* SECTION: CLOUD LOGIN & ACTIVITY AUDIT LOGS */}
+            {adminSection === 'ingresos' && (
+              <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+                <table className="w-full text-left border-collapse text-sm min-w-[720px]">
+                  <thead>
+                    <tr className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-semibold text-slate-500">
+                      <th className="py-3 px-4">Fecha y hora</th>
+                      <th className="py-3 px-4">Usuario</th>
+                      <th className="py-3 px-4">Acción</th>
+                      <th className="py-3 px-4">Detalle</th>
+                      <th className="py-3 px-4">Dispositivo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {auditLogs.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-10 text-center text-sm text-slate-500">
+                          Aún no hay registros de ingresos en la base de datos.
+                        </td>
+                      </tr>
+                    ) : (
+                      auditLogs.map((log) => (
+                        <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">
+                            {new Date(log.createdAt).toLocaleString('es-PE', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </td>
+                          <td className="py-3 px-4">
+                            <p className="text-xs font-semibold text-slate-900">
+                              {log.userName || log.userEmail}
+                            </p>
+                            <p className="text-[11px] text-slate-500">{log.userEmail}</p>
+                          </td>
+                          <td className="py-3 px-4 text-xs font-semibold whitespace-nowrap">
+                            <span
+                              className={
+                                log.action === 'SIGN_IN'
+                                  ? 'text-emerald-700'
+                                  : log.action === 'SIGN_UP'
+                                  ? 'text-blue-700'
+                                  : log.action === 'ROLE_CHANGED'
+                                  ? 'text-amber-700'
+                                  : 'text-slate-700'
+                              }
+                            >
+                              {log.action}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-xs text-slate-600 font-mono max-w-[220px] truncate">
+                            {Object.keys(log.details || {}).length > 0
+                              ? JSON.stringify(log.details)
+                              : '—'}
+                          </td>
+                          <td className="py-3 px-4 text-[11px] text-slate-500 max-w-[220px] truncate">
+                            {log.deviceInfo || '—'}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
             {/* SECTION 2: CONSOLIDATED PAYMENT AUDIT LOG */}
             {adminSection === 'pagos' && (
               <div className="overflow-x-auto rounded-xl border border-slate-200/80">
@@ -571,9 +695,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {users.map((u) => {
-                      const isPrimary =
-                        u.email.toLowerCase() === 'rsalasglp@gmail.com' ||
-                        u.id === session.userId;
+                      const isPrimary = u.id === session.userId;
                       return (
                         <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
                           <td className="py-3.5 px-4 font-semibold text-slate-900">{u.name}</td>

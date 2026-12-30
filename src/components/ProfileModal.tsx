@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AuthSession,
+  AuthUserRecord,
   changeUserPassword,
   evaluatePasswordStrength,
+  fetchCurrentProfile,
   getAuthSettings,
-  getStoredUser,
   getUserInitials,
   saveAuthSettings,
 } from '../auth/authService';
@@ -22,10 +23,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onLogout,
   onSettingsChanged,
 }) => {
-  const storedUser = getStoredUser(session.email);
+  const [profileRecord, setProfileRecord] = useState<AuthUserRecord | null>(null);
   const [inactivityMinutes, setInactivityMinutes] = useState<number>(
     () => getAuthSettings().inactivityMinutes
   );
+
+  useEffect(() => {
+    let active = true;
+    fetchCurrentProfile(session.userId).then((rec) => {
+      if (active) setProfileRecord(rec);
+    });
+    return () => {
+      active = false;
+    };
+  }, [session.userId]);
 
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -38,8 +49,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const initials = getUserInitials(session.name);
   const strength = evaluatePasswordStrength(newPassword);
 
-  const lastLoginLabel = storedUser?.lastLoginAt
-    ? new Date(storedUser.lastLoginAt).toLocaleString('es-PE', {
+  const lastLoginLabel = profileRecord?.lastLoginAt
+    ? new Date(profileRecord.lastLoginAt).toLocaleString('es-PE', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',

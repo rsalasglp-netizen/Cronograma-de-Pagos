@@ -8,10 +8,10 @@ interface BottomNavProps {
 }
 
 export const NAV_ITEMS: { id: TabType; label: string; icon: string; adminOnly?: boolean }[] = [
-  { id: 'dashboard', label: 'Resumen', icon: 'dashboard' },
+  { id: 'dashboard', label: 'Resumen', icon: 'dashboard', adminOnly: true },
   { id: 'calculator', label: 'Simulador', icon: 'calculate' },
   { id: 'payments', label: 'Pagos', icon: 'calendar_month' },
-  { id: 'history', label: 'Historial', icon: 'history' },
+  { id: 'history', label: 'Historial', icon: 'history', adminOnly: true },
   { id: 'admin', label: 'Usuarios', icon: 'manage_accounts', adminOnly: true },
 ];
 

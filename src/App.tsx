@@ -261,8 +261,18 @@ export default function App() {
   const activeLoan =
     loans.find((l) => l.id === selectedLoanId) || loans[0] || INITIAL_LOANS[0];
 
+  const isAdmin = session.role === 'admin';
+  const effectiveTab: TabType =
+    !isAdmin && (activeTab === 'dashboard' || activeTab === 'history' || activeTab === 'admin')
+      ? 'calculator'
+      : activeTab;
+
   const handleChangeTab = (tab: TabType) => {
-    if (tab === 'payments' && activeTab === 'calculator') {
+    if (!isAdmin && (tab === 'dashboard' || tab === 'history' || tab === 'admin')) {
+      setActiveTab('calculator');
+      return;
+    }
+    if (tab === 'payments' && effectiveTab === 'calculator') {
       setSelectedLoanId(LIVE_LOAN_ID);
     }
     if (session && (tab === 'dashboard' || tab === 'payments' || tab === 'history')) {
@@ -538,8 +548,8 @@ export default function App() {
 
         {/* Navigation Links */}
         <nav aria-label="Navegación principal" className="px-3 py-2 space-y-1 flex-1 overflow-y-auto">
-          {NAV_ITEMS.filter((item) => !item.adminOnly || session.role === 'admin').map((tab) => {
-            const isActive = activeTab === tab.id;
+          {NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin).map((tab) => {
+            const isActive = effectiveTab === tab.id;
             return (
               <button
                 key={tab.id}
@@ -636,17 +646,17 @@ export default function App() {
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         {/* Top Header */}
         <Header
-          title={TAB_TITLES[activeTab]}
+          title={TAB_TITLES[effectiveTab]}
           loans={loans}
           selectedLoanId={selectedLoanId}
-          showLoanSelector={activeTab === 'payments'}
+          showLoanSelector={effectiveTab === 'payments'}
           userInitials={userInitials}
           userName={session.name}
           userRole={session.role}
           onSelectLoan={(id) => setSelectedLoanId(id)}
           onOpenProfile={() => setIsProfileModalOpen(true)}
           onLogout={() => handleLogout('manual')}
-          onBack={() => setActiveTab('dashboard')}
+          onBack={() => handleChangeTab(isAdmin ? 'dashboard' : 'calculator')}
         />
 
         {/* Mobile Loan Selector (when > 1 loan on small screens) */}
@@ -669,7 +679,7 @@ export default function App() {
 
         {/* Main Content Viewport */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
-          {activeTab === 'payments' && (
+          {effectiveTab === 'payments' && (
             <ScheduleView
               loan={activeLoan}
               isLiveConnected={activeLoan.id === LIVE_LOAN_ID}
@@ -689,7 +699,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'dashboard' && (
+          {isAdmin && effectiveTab === 'dashboard' && (
             <DashboardView
               loans={loans}
               session={session}
@@ -703,7 +713,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'calculator' && (
+          {effectiveTab === 'calculator' && (
             <CalculatorView
               defaultPersonName={session.name}
               createdByEmail={session.email}
@@ -714,14 +724,14 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'history' && (
+          {isAdmin && effectiveTab === 'history' && (
             <HistoryView
               loans={loans}
               onViewReceipt={(cuota, loan) => setReceiptModalData({ cuota, loan })}
             />
           )}
 
-          {activeTab === 'admin' && (
+          {isAdmin && effectiveTab === 'admin' && (
             <AdminUsersView session={session} loans={loans} />
           )}
         </main>
@@ -729,8 +739,8 @@ export default function App() {
 
       {/* Mobile Bottom Navigation */}
       <BottomNav
-        activeTab={activeTab}
-        isAdmin={session.role === 'admin'}
+        activeTab={effectiveTab}
+        isAdmin={isAdmin}
         onChangeTab={handleChangeTab}
       />
 
